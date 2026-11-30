@@ -384,7 +384,7 @@ main {
     display: block;
     margin-top: 8px;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -489,7 +489,7 @@ p { text-wrap: pretty; }
 .brand { gap: 13px; }
 .brand-mark { width: 44px; height: 44px; border-color: transparent; }
 .brand-name { font-size: 15px; letter-spacing: .14em; }
-.brand-name small { font-family: var(--font); font-size: 9px; letter-spacing: .26em; }
+.brand-name small { font-family: var(--font); font-size: 11px; letter-spacing: .26em; }
 .nav-menu { gap: clamp(16px, 2.45vw, 36px); }
 .nav-link { font-family: var(--font); font-size: 12px; font-weight: 600; letter-spacing: .075em; }
 .nav-cta { border-radius: 2px; box-shadow: 0 8px 22px rgba(var(--palm-rgb), .16); }

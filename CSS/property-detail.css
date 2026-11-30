@@ -7,13 +7,13 @@
 .property-detail-photo { position: relative; margin: 0; padding: 10px; border: 1px solid rgba(var(--gold-rgb), .7); background: var(--white); box-shadow: 0 22px 60px rgba(var(--palm-rgb), .14); }
 .property-detail-photo img { display: block; width: 100%; aspect-ratio: 1.25; object-fit: cover; }
 .property-detail-photo figcaption { padding: 13px 4px 2px; color: var(--muted); font-size: 12px; }
-.property-detail-tag { position: absolute; top: 24px; left: 24px; padding: 9px 12px; color: var(--white); background: var(--palm); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+.property-detail-tag { position: absolute; top: 24px; left: 24px; padding: 9px 12px; color: var(--white); background: var(--palm); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
 .property-detail-copy { padding: 10px 0; }
-.property-detail-price { margin: 0 0 15px; color: var(--palm); font-family: var(--font-display); font-size: clamp(28px, 3vw, 40px); font-weight: 700; }
+.property-detail-price { margin: 0 0 15px; color: var(--bronze); font-family: var(--font-ui); font-size: clamp(30px, 3vw, 42px); font-weight: 800; }   /* price: big, bold, bronze */
 .property-detail-description { margin: 0 0 26px; color: var(--muted); font-size: 16px; line-height: 1.8; }
 .property-detail-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0 0 26px; border-top: 1px solid var(--line); }
 .property-detail-facts > div { padding: 15px 10px 15px 0; border-bottom: 1px solid var(--line); }
-.property-detail-facts dt { margin-bottom: 6px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.property-detail-facts dt { margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .property-detail-facts dd { margin: 0; color: var(--ink); font-size: 16px; font-weight: 700; }
 .property-detail-highlights-wrap h2 { margin: 0 0 13px; font-size: 22px; }
 .property-detail-highlights { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 28px; padding: 0; list-style: none; }

@@ -3,7 +3,7 @@
    TEXT STYLES for every page: font, weights, sizes, line spacing.
    Loaded last, so these rules win. The values themselves (sizes, weights,
    spacing) are variables: change them in variables.css.
-   Headings use --font-display (Libre Baskerville); everything else uses --font (Manrope).
+   Headings use --font-display (Playfair Display); everything else uses --font (Manrope).
    ===================================================================== */
 
 /* ---------- 1. BODY TEXT ---------- */

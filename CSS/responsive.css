@@ -159,7 +159,7 @@
     text-align: center;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: clamp(11px, 1.05vw, 14px);
+    font-size: clamp(12px, 1.05vw, 14px);
 }
 
 .property-details span + span {
@@ -393,7 +393,7 @@
     .hero-bottom {
         grid-template-columns: 1fr auto;
         gap: 12px;
-        font-size: 11px;
+        font-size: 12px;
         letter-spacing: 0.04em;
     }
 
@@ -403,7 +403,7 @@
 
     .hero-index {
         right: 10px;
-        font-size: 10px;
+        font-size: 12px;
     }
 
     .hero-button {
@@ -417,7 +417,7 @@
     }
 
     .strip-group span {
-        font-size: 10px;
+        font-size: 12px;
     }
 
     /* Section headings */
@@ -789,7 +789,7 @@
         top: 14px;
         left: 14px;
         max-width: calc(100% - 70px);
-        font-size: 10px;
+        font-size: 12px;
     }
 
     .property-details {

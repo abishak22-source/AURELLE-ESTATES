@@ -20,5 +20,8 @@
   "bugs": {
     "url": "https://github.com/abishak22-source/AURELLE-ESTATES/issues"
   },
-  "homepage": "https://github.com/abishak22-source/AURELLE-ESTATES#readme"
+  "homepage": "https://github.com/abishak22-source/AURELLE-ESTATES#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
 }

@@ -12,10 +12,10 @@
   <meta property="og:site_name" content="ABI Estates">
   <meta property="og:title" content="Find a home | ABI Estates">
   <meta property="og:description" content="Search ABI Estates residences across Chennai by area and home style, and explore the neighbourhoods we know.">
-  <!-- Fonts from Google Fonts: Libre Baskerville (headings) + Manrope (menus, labels, buttons, text) -->
+  <!-- Fonts from Google Fonts: Playfair Display (headings) + Manrope (menus, labels, buttons, text) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400..700;1,400..700&amp;family=Manrope:wght@400..800&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500..800;1,500..700&amp;family=Manrope:wght@400..800&amp;display=swap">
   <link rel="stylesheet" href="../../CSS/variables.css">
   <link rel="stylesheet" href="../../CSS/base.css">
   <link rel="stylesheet" href="../../CSS/header-hero.css">
@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="../../CSS/premium.css">
   <script src="../../JS/site-config.js" defer></script>
   <script src="../../JS/properties-data.js" defer></script>
+  <script src="../../JS/nearby-data.js" defer></script>
   <script src="../../JS/core.js" defer></script>
   <script src="../../JS/inner-pages.js" defer></script>
 </head>
@@ -37,7 +38,7 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <!-- SITE HEADER: the menu links are rebuilt from JS/site-config.js -->
   <header class="site-header">
-    <a class="brand" href="../../" aria-label="ABI Estates home"><img class="brand-mark" src="../../IMAGES/abi-estates-mark.svg" alt="" width="42" height="42"><span class="brand-name">ABI <small>ESTATES</small></span></a>
+    <a class="brand" href="../../" aria-label="ABI Estates home"><img class="brand-logo" src="../../IMAGES/abi-estates-logo.webp" alt="ABI Estates" width="640" height="174"></a>
     <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav-menu" aria-label="Main navigation">
       <a class="nav-link" data-page="about" href="../about/">About</a>
@@ -59,8 +60,8 @@
     <section class="page-section">
       <!-- These values map directly to fields in the shared property catalog. -->
       <form class="home-filter reveal" data-home-filter>
-        <label>Area<select name="area">
-            <option value="">All areas</option>
+        <label>Location<select name="area">
+            <option value="">All locations</option>
             <option value="adyar">Adyar</option>
             <option value="ecr">East Coast Road</option>
             <option value="nungambakkam">Nungambakkam</option>
@@ -71,21 +72,30 @@
             <option value="alwarpet">Alwarpet</option>
             <option value="mylapore">Mylapore</option>
           </select></label>
-        <label>Home style<select name="type">
-            <option value="">All styles</option>
-            <option value="villa">Villa</option>
+        <label>Property type<select name="type">
+            <option value="">Any residence</option>
             <option value="apartment">Apartment</option>
+            <option value="villa">Villa</option>
+            <option value="independent-house">Independent house</option>
+            <option value="plot">Plot</option>
             <option value="penthouse">Penthouse</option>
           </select></label>
+        <!-- 1 to 4 = exactly that many bedrooms, 5 = 5 or more -->
         <label>Bedrooms<select name="bedrooms">
-            <option value="">Any number</option>
-            <option value="3">3+ bedrooms</option>
-            <option value="4">4+ bedrooms</option>
-            <option value="5">5+ bedrooms</option>
+            <option value="">Any</option>
+            <option value="1">1 BHK</option>
+            <option value="2">2 BHK</option>
+            <option value="3">3 BHK+T</option>
+            <option value="4">4 BHK</option>
+            <option value="5">5+ BHK</option>
           </select></label>
         <button class="filter-button" type="submit">Show homes <span>↗</span></button>
       </form>
-      <p class="property-search-status" data-search-status role="status" aria-live="polite">Loading homes…</p>
+      <!-- SEARCH RESULT BAR: how many homes match + a button to clear the filters -->
+      <div class="property-search-bar">
+        <p class="property-search-status" data-search-status role="status" aria-live="polite">Loading homes…</p>
+        <button class="search-reset" type="button" data-clear-filters hidden>Clear filters</button>
+      </div>
       <div class="section-heading page-section-heading reveal hide-section-number">
         <div>
           <p class="eyebrow">A PLACE TO BEGIN</p>
@@ -95,6 +105,11 @@
       </div>
       <!-- Search results are returned by GET /api/properties and rendered here. -->
       <div class="listing-grid reveal" data-property-grid>
+      </div>
+      <!-- SHOW MORE: JS/inner-pages.js shows 12 homes at a time -->
+      <div class="listing-more">
+        <p class="listing-more-count" data-showing-count></p>
+        <button class="button button-dark" type="button" data-show-more hidden>Show more homes <span>↓</span></button>
       </div>
     </section>
     <section class="page-section">
@@ -139,6 +154,15 @@
         <p class="eyebrow">A CLEARER SHORTLIST</p>
         <h2>Start with what matters most.</h2>
         <p>Choose an area and home style above to shape your shortlist. Compare the practical details, save the homes that catch your eye and contact us when you are ready to arrange a viewing.</p>
+
+        <!-- SHORT POINTS: icon + title + one line (look: CSS/premium.css part 21) -->
+        <p class="story-points-title">Narrow it down by</p>
+        <ul class="story-points">
+          <li><span class="icon icon-tag" aria-hidden="true"></span><strong>Budget</strong><span>Set a range that includes registration.</span></li>
+          <li><span class="icon icon-pin" aria-hidden="true"></span><strong>Location</strong><span>Close to work, school or family.</span></li>
+          <li><span class="icon icon-bed" aria-hidden="true"></span><strong>Bedrooms</strong><span>Plan for the next few years.</span></li>
+          <li><span class="icon icon-bus" aria-hidden="true"></span><strong>Transport</strong><span>Check rail, metro and bus routes.</span></li>
+        </ul>
         <a class="text-link" href="../contact/">Talk through your search</a>
       </div>
     </section>

@@ -29,7 +29,7 @@
        --font-display = big headings, card titles, prices (elegant serif)
        --font-ui      = menus, labels, buttons, forms and paragraphs (clean, modern)
        To try another Google font: change the <link> in the HTML <head>, then the name here. */
-    --font-display: "Libre Baskerville", Georgia, serif;
+    --font-display: "Playfair Display", Georgia, serif;   /* headings, card titles */
     --font-ui: "Manrope", "Segoe UI", Arial, sans-serif;
     /* The older CSS files use --font for normal text, menus and buttons */
     --font: var(--font-ui);
@@ -51,23 +51,23 @@
 
     /* Typography system (applied in typography.css).
        Headings and body text use the existing --font family. */
-    --weight-display: 600;          /* big headings */
+    --weight-display: 700;          /* big headings */
     --weight-display-small: 500;    /* card and small headings */
     --weight-label: 700;            /* labels, buttons, menu */
     --leading-display: 1.04;        /* line height of big headings */
     --leading-heading: 1.2;         /* line height of small headings */
     --leading-body: 1.75;           /* line height of paragraphs */
-    --tracking-display: -0.025em;   /* letter spacing of big headings */
+    --tracking-display: -0.02em;    /* letter spacing of big headings */
     --tracking-label: 0.2em;        /* letter spacing of small uppercase labels */
     --tracking-button: 0.12em;      /* letter spacing of buttons */
-    --label-size: 11.5px;           /* small uppercase labels */
-    --button-size: 12.5px;          /* button text */
+    --label-size: 12.5px;           /* small uppercase labels */
+    --button-size: 13.5px;          /* button text */
     --card-title-size: clamp(22px, 2vw, 28px);   /* property, journal and feature card titles */
     --sub-title-size: clamp(28px, 3.2vw, 44px);  /* smaller section headings */
 
     /* Text sizes: change them here to resize text across the whole site */
     --text-size: 17px;                                      /* normal text */
-    --title-size: clamp(40px, 5vw, 70px);                   /* section headings */
+    --title-size: clamp(34px, 4.2vw, 58px);                 /* section headings */
     --hero-title-size: clamp(56px, min(7.5vw, 12svh), 96px); /* big hero headline */
     --page-title-size: clamp(48px, 7vw, 88px);              /* inner page headlines */
 
@@ -78,9 +78,9 @@
     --cream-glass: rgba(255, 253, 248, 0.78);   /* see-through white for "glass" panels */
 
     /* Rounded corners: 0px = sharp corners, bigger = rounder */
-    --radius-small: 8px;    /* inputs, small chips */
-    --radius: 16px;         /* cards and panels */
-    --radius-large: 24px;   /* big glass panels */
+    --radius-small: 4px;    /* inputs, small chips */
+    --radius: 8px;          /* cards and panels */
+    --radius-large: 12px;   /* big glass panels */
 
     /* Shadows: softer -> stronger */
     --shadow-soft: 0 10px 30px rgba(var(--palm-rgb), 0.08);

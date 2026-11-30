@@ -14,9 +14,12 @@
       9. HEADLINE WORD REVEAL
      10. PROPERTY CARD (shared by the home page and the inner pages)
      11. CARD SPOTLIGHT (soft light that follows the mouse over cards)
+     12. FLASH OFFER (the "🔥 FLASH OFFER" tab + popup on every page)
+     13. AI CHAT ASSISTANT (loads JS/chatbot.js on every page)
 
    Other files use:  window.ABI.watchReveal(element)
                      window.ABI.createPropertyCard(property, isInnerPage)
+                     window.ABI.isAffordable(property)   (true for homes under the price limit in site-config.js)
                      window.ABI.prefersLessMotion
    ===================================================================== */
 (function () {
@@ -352,8 +355,47 @@
     /* ---------- 10. PROPERTY CARD ----------
        Builds the HTML for one home card from one entry in properties-data.js.
        Used by home.js (isInnerPage = false) and inner-pages.js (isInnerPage = true).
-       Clicking the photo opens the Contact page form with the home's name filled in.
+       Clicking the photo or the name opens the home's details page (PAGES/property).
        To change what a card shows, edit the HTML below. */
+    // Price text -> number in crore: "₹8.4 Cr" -> 8.4, "₹38 L" -> 0.38 (1 crore = 100 lakh)
+    function priceInCrore(priceText) {
+        const number = parseFloat(String(priceText).replace(/[^0-9.]/g, ""));
+        if (isNaN(number)) {
+            return 0;
+        }
+        if (String(priceText).indexOf("L") !== -1 && String(priceText).indexOf("Cr") === -1) {
+            return number / 100;
+        }
+        return number;
+    }
+
+    // true when the home costs no more than affordableLimitCr in site-config.js
+    function isAffordable(property) {
+        let limit = 2;
+        if (config && config.affordableLimitCr) {
+            limit = config.affordableLimitCr;
+        }
+        const price = priceInCrore(property.price);
+        return price > 0 && price <= limit;
+    }
+
+    // The small "Nearby" chips on a card (types with onCard: true in nearby-data.js).
+    // Each chip opens Google Maps with the nearest places, so no distance is made up.
+    function nearbyChips(property) {
+        if (!window.NEARBY || !window.nearbyMapLink) {
+            return "";   // nearby-data.js is not loaded on this page
+        }
+        let chips = "";
+        window.NEARBY.types.forEach(function (type) {
+            if (type.onCard) {
+                chips += '<a class="nearby-chip" href="' + window.nearbyMapLink(type, property.location) +
+                    '" target="_blank" rel="noopener" title="' + type.label + ' near ' + property.location + ' (opens Google Maps)">' +
+                    '<span class="icon icon-' + type.icon + '" aria-hidden="true"></span>' + type.short + "</a>";
+            }
+        });
+        return '<div class="property-nearby"><span class="property-nearby-label">Nearby</span>' + chips + "</div>";
+    }
+
     function createPropertyCard(property, isInnerPage) {
         let cardClass = "property-card reveal";
         let headingClass = "";
@@ -361,10 +403,46 @@
             cardClass = "property-card page-property-card";
             headingClass = ' class="page-property-heading"';
         }
+
+        // Status badge on the photo: "Ready to move", "Under construction" or "Ready to register".
+        // Under construction homes get a different colour (property-status-building in premium.css).
+        let statusBadge = "";
+        if (property.status) {
+            let statusClass = "property-status";
+            if (property.status === "Under construction") {
+                statusClass = "property-status property-status-building";
+            }
+            statusBadge = '<span class="' + statusClass + '">' + property.status + "</span>";
+        }
+
+        // Green "Under ₹2 Cr" badge for affordable homes (the limit is in site-config.js)
+        let affordableBadge = "";
+        if (isAffordable(property)) {
+            let limit = 2;
+            if (config && config.affordableLimitCr) {
+                limit = config.affordableLimitCr;
+            }
+            affordableBadge = '<span class="property-affordable">Under ₹' + limit + " Cr</span>";
+            cardClass += " is-affordable";
+        }
+
+        // Details row under the price. A plot has no bedrooms or bathrooms,
+        // so it shows "Residential plot" and the plot size instead.
+        let detailsRow = "";
+        if (property.type === "plot") {
+            detailsRow =
+                '<span><span class="icon icon-pin" aria-hidden="true"></span>Residential plot</span>' +
+                '<span><span class="icon icon-area" aria-hidden="true"></span>' + property.size + "</span>";
+        } else {
+            detailsRow =
+                '<span><span class="icon icon-bed" aria-hidden="true"></span>' + property.bedrooms + " bedrooms</span>" +
+                '<span><span class="icon icon-bath" aria-hidden="true"></span>' + property.bathrooms + " bathrooms</span>" +
+                '<span><span class="icon icon-area" aria-hidden="true"></span>' + property.size + "</span>";
+        }
         const enquiryLink = root + "PAGES/contact/?property=" + encodeURIComponent(property.name) + "#enquiry";
         const detailLink = root + "PAGES/property/?slug=" + encodeURIComponent(property.slug);
         const fullDetails = isInnerPage ? `
-                <details class="property-more-details" open>
+                <details class="property-more-details">
                     <summary>View full property details</summary>
                     <p>${property.description || property.imageText || "Contact us for more information about this home."}</p>
                     ${Array.isArray(property.highlights) && property.highlights.length
@@ -378,6 +456,8 @@
             <a class="property-image-wrap" href="${detailLink}" aria-label="View details for ${property.name}">
                 <img class="property-image" src="${property.image}" alt="${property.imageText}" width="800" height="533" loading="lazy" decoding="async">
                 <span class="property-tag">${property.tag}</span>
+                ${affordableBadge}
+                ${statusBadge}
                 <span class="property-number">${property.number}</span>
             </a>
             <div class="property-info">
@@ -386,10 +466,9 @@
                     <p class="property-location">${property.location} · ${property.typeLabel}</p>
                 </div>
                 <p class="property-price">${property.price}</p>
+                ${nearbyChips(property)}
                 <div class="property-details">
-                    <span><span class="icon icon-bed" aria-hidden="true"></span>${property.bedrooms} bedrooms</span>
-                    <span><span class="icon icon-bath" aria-hidden="true"></span>${property.bathrooms} bathrooms</span>
-                    <span><span class="icon icon-area" aria-hidden="true"></span>${property.size}</span>
+                    ${detailsRow}
                 </div>
                 ${fullDetails}
             </div>
@@ -419,10 +498,184 @@
     }
 
 
+    /* ---------- 12. FLASH OFFER (every page) ----------
+       The "🔥 FLASH OFFER" tab on the right edge and the popup it opens.
+       Because core.js runs on every page, the tab is written only once, here.
+       - The offer text is in JS/site-config.js (flashOffer).
+       - The home's name, place, photo and normal price come from properties-data.js.
+       - The look is in CSS/premium.css (part 18), the movement in CSS/animations.css.
+       - "Get This Deal" opens the real enquiry form on the Contact page with the
+         message already filled in (enquiry.js reads "?property=..." from the address). */
+    const flashOffer = config ? config.flashOffer : null;
+    let flashHome = null;
+    if (flashOffer && flashOffer.show && window.propertyListings) {
+        window.propertyListings.forEach(function (home) {
+            if (home.slug === flashOffer.propertySlug) {
+                flashHome = home;
+            }
+        });
+    }
+
+    // Work out how many days are left (the offer ends at midnight of "endsOn")
+    let flashDaysLeft = 0;
+    let flashEndText = "";
+    if (flashHome) {
+        const endDate = new Date(flashOffer.endsOn + "T23:59:59");
+        flashDaysLeft = Math.ceil((endDate.getTime() - Date.now()) / 86400000);
+        const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+        flashEndText = endDate.getDate() + " " + months[endDate.getMonth()] + " " + endDate.getFullYear();
+    }
+
+    // Only build the offer if the home exists and the offer has not ended
+    if (flashHome && flashDaysLeft > 0) {
+        let countdownText = "Ends in " + flashDaysLeft + " days";
+        if (flashDaysLeft === 1) {
+            countdownText = "Last day";
+        }
+
+        let perksList = "";
+        flashOffer.perks.forEach(function (perk) {
+            perksList += "<li>" + perk + "</li>";
+        });
+
+        // "Get This Deal" = the Contact page enquiry form, with this message filled in
+        const dealName = flashHome.name + " (Flash Offer at " + flashOffer.offerPrice + ")";
+        const dealLink = root + "PAGES/contact/?property=" + encodeURIComponent(dealName) + "#enquiry";
+        const homeLink = root + "PAGES/property/?slug=" + encodeURIComponent(flashHome.slug);
+
+        // The floating tab
+        const flashTab = document.createElement("button");
+        flashTab.className = "flash-offer-tab";
+        flashTab.type = "button";
+        flashTab.setAttribute("aria-haspopup", "dialog");
+        flashTab.setAttribute("aria-controls", "flash-offer");
+        flashTab.innerHTML =
+            '<span class="flash-offer-tab-fire" aria-hidden="true">🔥</span>' +
+            '<span class="flash-offer-tab-text"><span class="flash-offer-tab-word">FLASH </span>OFFER</span>';
+
+        // The popup (hidden until the tab is clicked)
+        const flashPopup = document.createElement("div");
+        flashPopup.className = "flash-offer";
+        flashPopup.id = "flash-offer";
+        flashPopup.innerHTML =
+            '<div class="flash-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="flash-offer-title">' +
+                '<button class="flash-offer-close" type="button" aria-label="Close the flash offer"><span aria-hidden="true">&times;</span></button>' +
+                '<div class="flash-offer-scroll">' +
+                    '<div class="flash-offer-media">' +
+                        '<img src="' + flashHome.image + '" alt="' + flashHome.imageText + '" width="800" height="533" decoding="async">' +
+                        '<span class="flash-offer-ribbon"><span aria-hidden="true">🔥</span> Flash offer</span>' +
+                        '<span class="flash-offer-badge"><small>Save</small><strong>' + flashOffer.saving + '</strong></span>' +
+                    '</div>' +
+                    '<div class="flash-offer-body">' +
+                        '<p class="flash-offer-eyebrow">Exclusive offer <span class="flash-offer-countdown">' + countdownText + '</span></p>' +
+                        '<h2 class="flash-offer-title" id="flash-offer-title">' + flashHome.name + '</h2>' +
+                        '<p class="flash-offer-location"><span class="icon icon-pin" aria-hidden="true"></span>' + flashHome.location + ', Chennai &middot; ' + flashHome.typeLabel + '</p>' +
+                        '<p class="flash-offer-headline">' + flashOffer.headline + '</p>' +
+                        '<div class="flash-offer-prices">' +
+                            '<s class="flash-offer-old-price"><span class="flash-offer-hidden-text">Was </span>' + flashHome.price + '</s>' +
+                            '<strong class="flash-offer-new-price">' + flashOffer.offerPrice + '</strong>' +
+                            '<span class="flash-offer-price-note">offer price*</span>' +
+                        '</div>' +
+                        '<p class="flash-offer-facts">' + flashHome.bedrooms + ' BHK &middot; ' + flashHome.size + ' &middot; ' + flashHome.status + '</p>' +
+                        '<ul class="flash-offer-perks">' + perksList + '</ul>' +
+                        '<div class="flash-offer-actions">' +
+                            '<a class="flash-offer-cta" href="' + dealLink + '">Get This Deal <span aria-hidden="true">↗</span></a>' +
+                            '<a class="flash-offer-more" href="' + homeLink + '">View the residence</a>' +
+                        '</div>' +
+                        '<p class="flash-offer-note">*Valid until ' + flashEndText + '. ' + flashOffer.note + '</p>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(flashTab);
+        document.body.appendChild(flashPopup);
+
+        const flashClose = flashPopup.querySelector(".flash-offer-close");
+
+        // Make the rest of the page unclickable (and skipped by Tab) while the popup is open
+        function setPageBehindFlashOffer(isBlocked) {
+            const pageParts = document.body.children;
+            for (let i = 0; i < pageParts.length; i++) {
+                if (pageParts[i] !== flashPopup) {
+                    if (isBlocked) {
+                        pageParts[i].setAttribute("inert", "");
+                    } else {
+                        pageParts[i].removeAttribute("inert");
+                    }
+                }
+            }
+        }
+
+        function openFlashOffer() {
+            // Stop the page from scrolling, and stop it jumping sideways when the scroll bar hides
+            const scrollBarWidth = window.innerWidth - document.documentElement.clientWidth;
+            if (scrollBarWidth > 0) {
+                document.body.style.paddingRight = scrollBarWidth + "px";
+            }
+            document.documentElement.classList.add("flash-offer-locked");
+            flashPopup.classList.add("is-open");
+            flashTab.setAttribute("aria-expanded", "true");
+            setPageBehindFlashOffer(true);
+            window.setTimeout(function () {
+                flashClose.focus({ preventScroll: true });
+            }, 60);
+        }
+
+        function closeFlashOffer() {
+            if (!flashPopup.classList.contains("is-open")) {
+                return;   // already closed
+            }
+            flashPopup.classList.remove("is-open");
+            flashTab.setAttribute("aria-expanded", "false");
+            setPageBehindFlashOffer(false);
+            document.documentElement.classList.remove("flash-offer-locked");
+            document.body.style.paddingRight = "";
+            flashTab.focus({ preventScroll: true });   // back to the tab
+        }
+
+        flashTab.setAttribute("aria-expanded", "false");
+        flashTab.addEventListener("click", openFlashOffer);
+        flashClose.addEventListener("click", closeFlashOffer);
+
+        // A click on the dark overlay (outside the window) closes it
+        flashPopup.addEventListener("click", function (event) {
+            if (event.target === flashPopup) {
+                closeFlashOffer();
+            }
+        });
+
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape") {
+                closeFlashOffer();
+            }
+        });
+
+        // Phones: hide the small offer button while the visitor is typing in a form,
+        // so it never sits on top of a field or the keyboard
+        document.addEventListener("focusin", function (event) {
+            if (event.target.matches("input, select, textarea")) {
+                document.body.classList.add("is-typing");
+            }
+        });
+        document.addEventListener("focusout", function () {
+            document.body.classList.remove("is-typing");
+        });
+    }
+
+
+    /* ---------- 13. AI CHAT ASSISTANT (every page) ----------
+       Loads JS/chatbot.js, which adds the chat button (bottom-right) and window.
+       It is loaded from here so that no HTML page needs its own <script> line. */
+    const chatScript = document.createElement("script");
+    chatScript.src = root + "JS/chatbot.js";
+    document.body.appendChild(chatScript);
+
+
     onScroll();
     window.ABI = {
         watchReveal: watchReveal,
         createPropertyCard: createPropertyCard,
+        isAffordable: isAffordable,
         prefersLessMotion: prefersLessMotion
     };
 })();

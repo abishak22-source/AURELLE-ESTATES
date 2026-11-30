@@ -261,6 +261,74 @@
     50%      { box-shadow: 0 0 0 10px rgba(var(--gold-rgb), 0); }
 }
 
+/* ---------- FLASH OFFER (premium.css, part 18) ---------- */
+/* The flash offer tab slides in from the right edge after the page loads */
+@keyframes flash-tab-in {
+    from { opacity: 0; translate: 100% 0; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+/* A soft gold glow that breathes around the tab (slow, no blinking) */
+@keyframes flash-tab-glow {
+    0%, 100% { box-shadow: 0 12px 30px rgba(8, 20, 45, 0.35), 0 0 0 0 rgba(217, 180, 90, 0.45); }
+    50%      { box-shadow: 0 12px 30px rgba(8, 20, 45, 0.35), 0 0 0 9px rgba(217, 180, 90, 0); }
+}
+
+/* Phones: the small offer button rises into place instead */
+@keyframes flash-tab-rise {
+    from { opacity: 0; translate: 0 16px; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+/* A light shine that sweeps across the tab now and then (corner to corner) */
+@keyframes flash-tab-shine {
+    0%, 70% { translate: -100% -100%; }
+    100%    { translate: 100% 100%; }
+}
+
+/* The little flame sways gently */
+@keyframes flash-fire-sway {
+    0%, 100% { rotate: -6deg; scale: 1; }
+    50%      { rotate: 6deg; scale: 1.08; }
+}
+
+/* Offer perks rise into place one after another when the popup opens */
+@keyframes flash-perk-in {
+    from { opacity: 0; translate: 0 10px; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+/* ---------- AI CHAT ASSISTANT (premium.css, part 19) ---------- */
+/* The chat button pops up after the page loads */
+@keyframes chat-launcher-in {
+    from { opacity: 0; scale: 0.6; }
+    to   { opacity: 1; scale: 1; }
+}
+
+/* A soft gold ring that slowly spreads around the chat button */
+@keyframes chat-ring {
+    0%       { opacity: 0.55; scale: 1; }
+    70%, 100% { opacity: 0; scale: 1.45; }
+}
+
+/* The chat window rises and grows into place */
+@keyframes chat-window-in {
+    from { opacity: 0; translate: 0 16px; scale: 0.96; }
+    to   { opacity: 1; translate: 0 0; scale: 1; }
+}
+
+/* Each new message slides up a little */
+@keyframes chat-message-in {
+    from { opacity: 0; translate: 0 8px; }
+    to   { opacity: 1; translate: 0 0; }
+}
+
+/* The three "typing" dots bounce one after another */
+@keyframes chat-typing-dot {
+    0%, 60%, 100% { translate: 0 0; opacity: 0.45; }
+    30%           { translate: 0 -5px; opacity: 1; }
+}
+
 /* Soft fade between pages when a menu link is clicked (supported browsers only) */
 @supports (view-transition-name: root) {
     @view-transition { navigation: auto; }

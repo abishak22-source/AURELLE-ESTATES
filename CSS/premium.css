@@ -9,11 +9,20 @@
        1. FONTS + TEXT             9. NOTES ON LIVING (journal)
        2. BUTTONS + LINKS         10. SECTION TRANSITIONS
        3. HEADER + NAVIGATION     11. CONTACT (begin a conversation)
-       4. HERO + QUICK ENQUIRY    12. FOOTER
+       4. WELCOME HERO + ENQUIRY  12. FOOTER
        5. NEIGHBOURHOOD STRIP     13. CARD SPOTLIGHT (mouse light)
        6. POINT OF VIEW (intro)   14. INNER PAGES
        7. SEARCH + COLLECTION     15. RESPONSIVE (tablets + phones)
           + OUR APPROACH          16. REDUCED MOTION
+                                  17. PROMO POPUP (flat offer banner)
+                                  18. FLASH OFFER (every page)
+                                  19. AI CHAT ASSISTANT (every page)
+                                  20. PAGE 2, NEARBY, TYPOGRAPHY
+                                  21. SPACING + SMALL CONTENT BLOCKS
+                                  22. CUTOUT, NEARBY, APPROVALS, CHAT
+                                  23. CHAT ASSISTANT: WHITE, BEIGE + GOLD
+                                  24. HEADER LOGO (image)
+                                  25. RESPONSIVE FIXES (320px - 1920px)
 
    Load order (the same on every page; a later file wins when two rules clash):
       variables > base > header-hero > home-sections > animations >
@@ -49,6 +58,19 @@
 .icon-villa     { --icon: url("../IMAGES/icons/villa.svg"); }
 .icon-building  { --icon: url("../IMAGES/icons/building.svg"); }
 .icon-penthouse { --icon: url("../IMAGES/icons/penthouse.svg"); }
+.icon-park      { --icon: url("../IMAGES/icons/park.svg"); }
+.icon-school    { --icon: url("../IMAGES/icons/school.svg"); }
+.icon-hospital  { --icon: url("../IMAGES/icons/hospital.svg"); }
+.icon-plane     { --icon: url("../IMAGES/icons/plane.svg"); }
+.icon-train     { --icon: url("../IMAGES/icons/train.svg"); }
+.icon-bus       { --icon: url("../IMAGES/icons/bus.svg"); }
+.icon-laptop    { --icon: url("../IMAGES/icons/laptop.svg"); }
+.icon-briefcase { --icon: url("../IMAGES/icons/briefcase.svg"); }
+.icon-bag       { --icon: url("../IMAGES/icons/bag.svg"); }
+.icon-food      { --icon: url("../IMAGES/icons/food.svg"); }
+.icon-star      { --icon: url("../IMAGES/icons/star.svg"); }
+.icon-tag       { --icon: url("../IMAGES/icons/tag.svg"); }
+.icon-search    { --icon: url("../IMAGES/icons/search.svg"); }
 .icon-gem       { --icon: url("../IMAGES/icons/gem.svg"); }
 .icon-compass   { --icon: url("../IMAGES/icons/compass.svg"); }
 .icon-plan      { --icon: url("../IMAGES/icons/plan.svg"); }
@@ -60,7 +82,7 @@
 
 /* =====================================================================
    1. FONTS + TEXT
-   Headings: --font-display (Libre Baskerville). Everything else: --font-ui (Manrope).
+   Headings: --font-display (Playfair Display). Everything else: --font-ui (Manrope).
    ===================================================================== */
 body {
     font-family: var(--font-ui);
@@ -87,7 +109,7 @@ body {
 .eyebrow {
     color: var(--bronze);
     font-family: var(--font-ui);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.22em;
 }
@@ -126,7 +148,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 18px;
-    border-radius: 999px;   /* 999px = fully round ends. Use 4px for square buttons */
+    border-radius: 6px;   /* 999px = fully round ends. Use 4px for square buttons */
     font-family: var(--font-ui);
     font-size: 12.5px;
     font-weight: 700;
@@ -273,7 +295,7 @@ body {
 
 .brand-name small {
     font-family: var(--font-ui);
-    font-size: 9.5px;
+    font-size: 11px;
     font-weight: 700;
     letter-spacing: 0.34em;
     color: var(--bronze);
@@ -306,7 +328,7 @@ body {
     border: 1px solid var(--palm);
     color: var(--white);
     background: var(--palm);
-    font-size: 11.5px;
+    font-size: 12px;
     box-shadow: 0 10px 26px rgba(var(--palm-rgb), 0.22);
 }
 
@@ -325,93 +347,390 @@ body {
 
 /* Phone menu button (three lines -> X) */
 .menu-button {
-    border-radius: 12px;
+    border-radius: 6px;
     border-color: rgba(var(--gold-rgb), 0.5);
     background: var(--white);
 }
 
 
 /* =====================================================================
-   4. HERO + QUICK ENQUIRY
+   4. WELCOME HERO (page 1) + QUICK ENQUIRY
+   Big screens: [ heading + search panel ] [ photo ]
+   Tablets and phones: one column (see "4b" in part 15 RESPONSIVE).
    ===================================================================== */
 
-/* Darker, cinematic shade over the photos so the white text reads clearly.
-   Change the numbers after the colour (0 = clear, 1 = solid) to make it lighter or darker. */
-.hero-shade {
+/* --- The whole first screen --- */
+.welcome-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;                /* keeps the background layers inside this section */
+    min-height: calc(100svh - 96px);   /* full screen minus the 96px header */
+    padding: clamp(32px, 5vh, 64px) var(--page-gutter) clamp(72px, 9vh, 96px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);   /* left column wider */
+    grid-template-areas: "main host";
+    align-items: center;
+    column-gap: clamp(32px, 5vw, 88px);
+    color: var(--white);
+    background-color: var(--forest-deep);   /* change --forest-deep in variables.css to change the colour */
+    border-bottom: 1px solid rgba(var(--gold-rgb), 0.6);
+
+    /* Position of the soft light that follows the mouse (JS/home.js, part 3 changes it) */
+    --spot-x: 72%;
+    --spot-y: 40%;
+}
+
+/* Soft gold light that follows the mouse */
+.welcome-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(ellipse 360px 300px at var(--spot-x) var(--spot-y), rgba(246, 211, 146, 0.12), transparent 72%);
+    pointer-events: none;
+}
+
+/* Background: a faint photo under a deep green shade.
+   ★ To change the photo, replace the path in url("...").
+   ★ Change 0.95 / 0.84 / 0.66 to make the shade darker (closer to 1) or lighter. */
+.welcome-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
     background:
-        linear-gradient(90deg, rgba(var(--forest-deep-rgb), 0.86) 0%, rgba(var(--forest-deep-rgb), 0.55) 36%, rgba(var(--forest-deep-rgb), 0.12) 68%, rgba(var(--forest-deep-rgb), 0.3) 100%),
-        linear-gradient(0deg, rgba(var(--forest-deep-rgb), 0.75) 0%, transparent 40%),
-        linear-gradient(180deg, rgba(var(--forest-deep-rgb), 0.4) 0%, transparent 25%);
+        radial-gradient(ellipse 50% 60% at 80% 45%, rgba(var(--gold-rgb), 0.18), transparent 70%),
+        linear-gradient(100deg, rgba(var(--forest-deep-rgb), 0.95) 0%, rgba(var(--forest-deep-rgb), 0.84) 55%, rgba(var(--palm-rgb), 0.66) 100%),
+        url("../IMAGES/chennai-home-1600.webp") center 55% / cover no-repeat;
+    animation: slow-zoom 30s ease-in-out infinite alternate;   /* very slow zoom */
 }
 
-/* Hero text block sits a little higher to make room for the chips */
-.hero-content {
-    top: 45%;
+/* --- LEFT: heading, description, search panel, promises --- */
+.welcome-main {
+    grid-area: main;
+    max-width: 760px;
+    animation: rise-in 0.9s 0.15s var(--ease-out) both;
 }
 
-/* Big hero headline */
-.hero-panel h1,
-.hero-panel h2 {
+/* Main heading. ★ Change the font-size numbers to make it bigger or smaller. */
+.welcome-main h1 {
+    margin: 16px 0 14px;
+    max-width: 17ch;
     font-family: var(--font-display);
-    font-size: clamp(48px, min(6.2vw, 10.5svh), 86px);   /* smallest, preferred, biggest */
+    font-size: clamp(38px, min(4.3vw, 7.6svh), 66px);   /* smallest, preferred, biggest */
     font-weight: 700;
-    letter-spacing: -0.035em;
-    line-height: 1.04;
-    text-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+    color: var(--white);
 }
 
-.hero-panel em {
-    font-weight: 400;
+/* The italic words are gold */
+.welcome-main h1 em {
+    font-weight: 500;
+    color: var(--light-gold);
 }
 
 .hero-text {
+    max-width: 560px;
+    margin: 0;
     font-family: var(--font-ui);
-    font-size: clamp(15px, 1.2vw, 18px);
+    font-size: clamp(16px, 1.25vw, 19px);
     font-weight: 500;
-    line-height: 1.75;
-    color: rgba(255, 255, 255, 0.9);
+    line-height: 1.65;
+    color: rgba(255, 255, 255, 0.86);
 }
 
-/* Home type chips under the headline: small glass labels with an icon */
-.hero-highlights {
-    margin: 26px 0 0;
+/* --- THE SEARCH PANEL: one white bar = 3 drop-downs + the Search button --- */
+.welcome-search {
+    margin-top: clamp(22px, 3.5vh, 32px);
+}
+
+.welcome-search .search-panel {
+    margin: 0;
+    padding: 8px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;   /* 3 drop-downs + button in one row */
+    align-items: stretch;
+    border: 1px solid rgba(var(--gold-rgb), 0.5);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--white);
+    box-shadow: 0 30px 80px rgba(4, 10, 8, 0.45);
+    overflow: visible;
+    transform: none;
+}
+
+/* The old search bar had a gold line sweeping across its top edge. Not needed here. */
+.welcome-search .search-panel::before {
+    display: none;
+}
+
+/* One drop-down with its label. A thin line separates the drop-downs. */
+.welcome-search .search-field,
+.welcome-search .search-field + .search-field {
+    min-width: 0;
+    margin: 0;
+    padding: 9px 16px;
+    gap: 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    transition: background-color 0.25s;
+}
+
+.welcome-search .search-field + .search-field {
+    box-shadow: inset 1px 0 0 rgba(var(--ink-rgb), 0.12);   /* the thin line on the left */
+}
+
+.welcome-search .search-field:hover,
+.welcome-search .search-field:focus-within {
+    background: rgba(var(--gold-rgb), 0.12);
+}
+
+/* Small label above each drop-down ("LOCATION") */
+.welcome-search .search-field > span {
+    color: var(--bronze);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.welcome-search .search-field select {
+    min-height: 26px;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--ink);
+}
+
+/* SEARCH button: big, deep green, always next to the drop-downs */
+.welcome-search .search-button {
+    min-width: 148px;
+    min-height: 60px;
+    margin: 0;
+    padding: 0 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border-radius: 6px;
+    color: var(--white);
+    background: var(--palm);   /* ★ button colour */
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: none;
+}
+
+.welcome-search .search-button:hover {
+    background: var(--forest-deep);
+}
+
+.welcome-search .search-button .icon {
+    width: 20px;
+    height: 20px;
+    margin: 0;
+}
+
+/* "9 featured homes · 128 in total" and "Clear filters" under the panel */
+.welcome-search-footer {
+    margin-top: 10px;
+    padding: 0 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 18px;
+}
+
+.welcome-search .search-message {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 14px;
+}
+
+.welcome-search .search-reset {
+    margin: 0;
+    color: var(--light-gold);
+    font-size: 14px;
+}
+
+/* Three short promises under the search */
+.welcome-points {
+    margin: clamp(20px, 3vh, 28px) 0 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 10px 26px;
     list-style: none;
 }
 
-.hero-highlights li {
-    padding: 8px 15px 8px 10px;
+.welcome-points li {
     display: inline-flex;
     align-items: center;
     gap: 9px;
-    border: 1px solid rgba(var(--light-gold-rgb), 0.32);
-    border-radius: 999px;
-    color: rgba(255, 255, 255, 0.92);
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    font-size: 12.5px;
+    color: rgba(255, 255, 255, 0.9);
+    font-family: var(--font-ui);
+    font-size: 15px;
     font-weight: 600;
-    letter-spacing: 0.03em;
-    animation: chip-in 0.8s var(--ease-out) both;
 }
 
-/* The chips appear one after another (change the delays to speed them up) */
-.hero-highlights li:nth-child(1) { animation-delay: 0.9s; }
-.hero-highlights li:nth-child(2) { animation-delay: 1.02s; }
-.hero-highlights li:nth-child(3) { animation-delay: 1.14s; }
+.welcome-points strong {
+    color: var(--light-gold);
+}
 
-.hero-highlights .icon {
+.welcome-points .icon {
+    width: 20px;
+    height: 20px;
+    color: var(--light-gold);
+}
+
+/* --- RIGHT: the welcoming photo --- */
+.welcome-host {
+    grid-area: host;
+    position: relative;
+    justify-self: center;
+    width: min(100%, 440px);   /* ★ biggest width of the photo */
+    margin: 0;
+    animation: rise-in 1s 0.25s var(--ease-out) both;
+}
+
+/* Thin gold arch outline behind the photo, a little to the right and down */
+.welcome-host::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border: 1px solid rgba(var(--light-gold-rgb), 0.55);
+    border-radius: 999px 999px var(--radius-large) var(--radius-large);
+    transform: translate(18px, 18px);
+    pointer-events: none;
+}
+
+/* The arch-shaped frame (round top, softly rounded bottom corners) */
+.welcome-host-frame {
+    position: relative;
+    z-index: 1;
+    overflow: hidden;
+    aspect-ratio: 4 / 5;                  /* tall photo shape: 4 wide, 5 high */
+    max-height: calc(100svh - 210px);     /* never taller than the screen */
+    margin: 0 auto;
+    border: 6px solid rgba(var(--white-rgb), 0.95);
+    border-radius: 999px 999px var(--radius-large) var(--radius-large);
+    background: var(--palm);
+    box-shadow: 0 40px 100px rgba(4, 10, 8, 0.5);
+    animation: arch-open 1.3s 0.2s cubic-bezier(0.22, 0.72, 0.25, 1) both;   /* the photo opens from the bottom */
+}
+
+.welcome-host-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;   /* ★ which part of the photo stays in view */
+    animation: zoom-settle 2.2s 0.2s var(--ease-out) both;
+}
+
+/* Small "128 homes across Chennai" card at the top-left of the photo */
+.welcome-badge {
+    position: absolute;
+    top: 16%;
+    left: -34px;
+    z-index: 2;
+    margin: 0;
+    padding: 10px 16px 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid rgba(var(--gold-rgb), 0.45);
+    border-radius: 6px;
+    color: var(--ink);
+    background: rgba(var(--white-rgb), 0.96);
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    animation: float-soft 4s 1.4s ease-in-out infinite alternate;
+}
+
+.welcome-badge strong {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--bronze);
+}
+
+.welcome-badge .icon {
     width: 18px;
     height: 18px;
+    color: var(--bronze);
+}
+
+/* Welcome card at the bottom-left of the photo */
+.welcome-note {
+    position: absolute;
+    left: -34px;
+    bottom: 10%;
+    z-index: 2;
+    padding: 14px 18px;
+    display: grid;
+    gap: 4px;
+    border: 1px solid rgba(var(--light-gold-rgb), 0.35);
+    border-radius: var(--radius);
+    color: var(--white);
+    background: linear-gradient(150deg, rgba(var(--palm-rgb), 0.95), rgba(var(--forest-deep-rgb), 0.97));
+    box-shadow: 0 24px 60px rgba(4, 10, 8, 0.45);
+    animation: chip-in 0.9s 1.2s var(--ease-out) both;
+}
+
+.welcome-note-hello {
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-style: italic;
+    color: var(--light-gold);
+}
+
+.welcome-note-link {
+    color: rgba(255, 255, 255, 0.9);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.welcome-note-link:hover {
+    color: var(--light-gold);
+}
+
+/* "See our homes" at the bottom of the first screen, above the rounded top
+   of the property section (which overlaps the hero a little) */
+.welcome-scroll {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--sheet-overlap) + 12px);
+    color: rgba(255, 255, 255, 0.78);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    transition: color 0.3s;
+}
+
+.welcome-scroll span {
+    display: inline-block;
+    margin-left: 6px;
+    animation: float-soft 1.6s ease-in-out infinite alternate;
+}
+
+.welcome-scroll:hover {
     color: var(--light-gold);
 }
 
 /* --- Quick enquiry: a dark "glass" card ---
-   The fields sit in two columns: name | email, then full-width rows. */
+   It now sits in the CONTACT section, on the right (see "Quick enquiry in
+   the contact section" further down). The fields sit in two columns:
+   name | email, then full-width rows. */
 .hero-enquiry {
     padding: 26px 28px 22px;
     display: grid;
@@ -447,7 +766,7 @@ body {
     min-height: 0;
     margin-bottom: 6px;
     padding: 0;
-    font-size: 10.5px;
+    font-size: 12px;
     letter-spacing: 0.24em;
 }
 
@@ -462,7 +781,7 @@ body {
 .hero-enquiry label {
     margin: 10px 0 0;
     font-family: var(--font-ui);
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.16em;
     color: rgba(var(--white-rgb), 0.72);
@@ -516,7 +835,7 @@ body {
     margin-top: 14px;
     padding: 0 8px 0 22px;
     border: 0;
-    border-radius: 999px;
+    border-radius: 6px;
     background: var(--gold-gradient);
     background-size: 160% 100%;
     font-family: var(--font-ui);
@@ -544,32 +863,27 @@ body {
     grid-column: 1 / -1;
 }
 
-/* Slider buttons: a round glass pill */
-.hero-controls {
-    padding: 6px;
-    border-color: rgba(255, 255, 255, 0.2);
-    border-radius: 999px;
-    background: rgba(var(--forest-deep-rgb), 0.35);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-}
-
-.hero-button {
-    border-radius: 50%;
-    border-color: rgba(255, 255, 255, 0.25);
-}
-
-.hero-bottom {
-    font-family: var(--font-ui);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.22em;
+/* Quick enquiry in the contact section:
+   the old card was pinned to the hero with position: absolute (in
+   header-hero.css, refinements.css and responsive.css). Here it becomes a
+   normal card that sits in the contact grid, on the right. */
+.contact .hero-enquiry {
+    grid-area: form;
+    position: relative;
+    top: auto;
+    right: auto;
+    display: grid;          /* responsive.css used to hide it on tablets */
+    width: 100%;
+    max-width: 520px;       /* ★ biggest width of the form */
+    justify-self: end;
+    transform: none;
+    animation: none;
 }
 
 /* Floating "Enquire / Properties" tab on the right edge: glass, with line icons */
 .quick-contact {
     border-color: rgba(var(--gold-rgb), 0.4);
-    border-radius: 16px 0 0 16px;
+    border-radius: 8px 0 0 8px;
     background: rgba(var(--white-rgb), 0.86);
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
@@ -577,7 +891,7 @@ body {
 
 .quick-contact a {
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.06em;
 }
@@ -676,7 +990,7 @@ body {
     margin: 0;
     padding: 7px;
     border: 1px solid rgba(var(--gold-rgb), 0.55);
-    border-radius: 14px;
+    border-radius: 8px;
     background: var(--white);
     box-shadow: var(--shadow-lift);
     animation: float-soft 6s ease-in-out infinite alternate;
@@ -693,7 +1007,7 @@ body {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 9px;
+    border-radius: 6px;
 }
 
 /* The photo settles from a small zoom when the section scrolls into view */
@@ -758,43 +1072,16 @@ body {
    7. SEARCH + COLLECTION + OUR APPROACH
    ===================================================================== */
 
-/* --- A more thoughtful search ---
-   A faded photo of the Chennai skyline fills the lower part of the section.
-   To change the photo, replace the path in url("..."). */
-.search-section::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 0;
-    height: 78%;
-    background: url("../IMAGES/chennai-skyline-1600.webp") center 40% / cover no-repeat;
-    opacity: 0.2;   /* how strong the photo is: 0 = hidden, 1 = full photo */
-    filter: grayscale(0.35) sepia(0.35);
-    -webkit-mask-image: linear-gradient(to top, #000 15%, transparent 95%);
-    mask-image: linear-gradient(to top, #000 15%, transparent 95%);
-    pointer-events: none;
-}
-
-/* The search bar: a frosted white panel with rounded corners */
-.search-section .search-panel {
-    padding: 8px 8px 8px 26px;
-    border: 1px solid rgba(var(--gold-rgb), 0.35);
-    border-radius: var(--radius-large);
-    background: rgba(var(--white-rgb), 0.86);
-    box-shadow: var(--shadow-card);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-}
-
+/* --- Search drop-downs ---
+   The search card itself is styled in part 4 (WELCOME HERO). These rules
+   style the labels and drop-downs, here and on the Find a Home page. */
 .search-field span {
     display: flex;
     align-items: center;
     gap: 8px;
     color: var(--muted);
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.18em;
 }
@@ -809,20 +1096,6 @@ body {
     font-family: var(--font-ui);
     font-size: 16px;
     font-weight: 600;
-}
-
-.search-section .search-button {
-    min-height: 64px;
-    border-radius: calc(var(--radius-large) - 6px);
-    background: var(--palm);
-    font-family: var(--font-ui);
-    font-size: 12.5px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-}
-
-.search-section .search-button:hover {
-    background: var(--forest-deep);
 }
 
 .search-reset {
@@ -891,12 +1164,12 @@ body {
     top: 14px;
     left: 14px;
     padding: 7px 12px;
-    border-radius: 999px;
+    border-radius: 6px;
     background: rgba(var(--white-rgb), 0.88);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.18em;
 }
@@ -911,6 +1184,47 @@ body {
     font-style: italic;
     font-weight: 400;
 }
+
+/* STATUS BADGE on the photo, bottom-left: "Ready to move" (green)
+   or "Under construction" (bronze). Built in core.js, part 10. */
+.property-status {
+    position: absolute;
+    left: 14px;
+    bottom: 14px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 11px;
+    border-radius: 6px;
+    color: var(--white);
+    background: rgba(var(--forest-deep-rgb), 0.78);   /* change 0.78 to make the badge more or less see-through */
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+/* Small dot in front of the text */
+.property-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #7fd1a0;   /* green dot = ready */
+}
+
+/* Under construction: bronze badge with a gold dot */
+.property-status-building {
+    background: rgba(150, 86, 62, 0.88);   /* the --bronze colour, slightly see-through */
+}
+
+.property-status-building::before {
+    background: var(--gold);
+}
+/* STATUS BADGE Ends Here */
 
 /* Text under the photo */
 .property-info,
@@ -931,7 +1245,7 @@ body {
 .page-property-card .property-location {
     color: var(--muted);
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.14em;
 }
@@ -1040,7 +1354,7 @@ body {
     margin: 0;
     padding: 7px;
     border: 1px solid rgba(var(--gold-rgb), 0.6);
-    border-radius: 14px;
+    border-radius: 8px;
     background: var(--white);
     box-shadow: var(--shadow-lift);
     animation: float-soft 7s 1s ease-in-out infinite alternate;
@@ -1050,7 +1364,7 @@ body {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 9px;
+    border-radius: 6px;
 }
 
 .approach-inset.visible img {
@@ -1148,7 +1462,7 @@ body {
     grid-area: number;
     color: var(--bronze);
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.22em;
 }
@@ -1177,7 +1491,7 @@ body {
     margin: 0;
     padding: 7px;
     border: 1px solid rgba(var(--gold-rgb), 0.6);
-    border-radius: 14px;
+    border-radius: 8px;
     background: var(--white);
     box-shadow: var(--shadow-lift);
 }
@@ -1186,7 +1500,7 @@ body {
     width: 100%;
     aspect-ratio: 4 / 3;
     object-fit: cover;
-    border-radius: 9px;
+    border-radius: 6px;
 }
 
 .principles-inset.visible img {
@@ -1247,10 +1561,10 @@ body {
 .journal-card > .eyebrow {
     width: fit-content;
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: 6px;
     color: var(--bronze);
     background: var(--paper);
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .journal-card h3,
@@ -1268,10 +1582,10 @@ body {
    ===================================================================== */
 :root {
     --sheet-overlap: 36px;   /* how far a section slides over the one above */
-    --sheet-radius: 40px;    /* how round the top corners are */
+    --sheet-radius: 16px;    /* how round the top corners are */
 }
 
-.search-section,
+.properties,
 .journal,
 .contact {
     position: relative;
@@ -1279,6 +1593,12 @@ body {
     margin-top: calc(var(--sheet-overlap) * -1);
     border-radius: var(--sheet-radius) var(--sheet-radius) 0 0;
     box-shadow: 0 -24px 50px rgba(var(--palm-rgb), 0.07);
+}
+
+/* The property cards (the "second page") slide over the dark welcome screen,
+   so they need their own cream background */
+.properties {
+    background-color: var(--paper);
 }
 
 /* Keep the small "A / 01" label clear of the overlapping section */
@@ -1322,7 +1642,24 @@ body {
     transform: none;
 }
 
-/* The right-hand text becomes a frosted glass card */
+/* Grid with named areas: [ heading ] [ form ]
+   (one column on tablets and phones, see part 15) */
+.contact {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "heading form";
+    align-items: center;
+    row-gap: 40px;
+}
+
+.contact-heading {
+    grid-area: heading;
+}
+
+.contact-heading .contact-hours {
+    margin: 22px 0 0;
+}
+
+/* The glass card under the heading */
 .contact-details {
     padding: clamp(28px, 3.6vw, 52px);
     border: 1px solid rgba(var(--light-gold-rgb), 0.22);
@@ -1442,7 +1779,7 @@ body {
     border-top: 1px solid rgba(255, 255, 255, 0.12);
     color: rgba(var(--white-rgb), 0.55);
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.16em;
 }
 
@@ -1563,11 +1900,11 @@ body {
 .page-feature-card > span {
     width: fit-content;
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: 6px;
     color: var(--bronze);
     background: var(--paper);
     font-family: var(--font-ui);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 800;
 }
 
@@ -1604,7 +1941,7 @@ body {
     color: var(--light-gold);
     background: linear-gradient(145deg, var(--palm), var(--forest-deep));
     font-family: var(--font-ui);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 800;
     letter-spacing: 0.04em;
 }
@@ -1644,7 +1981,7 @@ body {
 
 .filter-button {
     border: 0;
-    border-radius: 999px;
+    border-radius: 6px;
     color: var(--white);
     background: var(--palm);
     font-family: var(--font-ui);
@@ -1745,17 +2082,74 @@ body {
     }
 }
 
-/* ---------- Tablets (900px and below) ---------- */
-@media (max-width: 900px) {
-    /* The search bar: two fields per row, button underneath */
-    .search-section .search-panel {
-        padding: 12px 16px 16px;
+/* ---------- Small laptops (1180px and below) ---------- */
+@media (max-width: 1180px) {
+    /* Search panel: 2 x 2 boxes - Location | Type, Bedrooms | Search */
+    .welcome-search .search-panel {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
     }
 
-    .search-section .search-button {
-        min-height: 54px;
-        margin-top: 8px;
+    .welcome-search .search-field,
+    .welcome-search .search-field + .search-field {
+        box-shadow: inset 0 0 0 1px rgba(var(--ink-rgb), 0.12);
+    }
+
+    .welcome-search .search-button {
+        min-width: 0;
+    }
+}
+
+/* ---------- Tablets (900px and below) ---------- */
+@media (max-width: 900px) {
+    /* 4b. WELCOME HERO: one column - heading and search first, then the photo */
+    .welcome-hero {
+        min-height: 0;
+        padding-top: 40px;
+        padding-bottom: 100px;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "main"
+            "host";
+        row-gap: 44px;
+    }
+
+    .welcome-main {
+        max-width: none;
+    }
+
+    .welcome-main h1 {
+        font-size: clamp(36px, 7vw, 56px);
+    }
+
+    /* The photo gets smaller and the cards stay inside the screen */
+    .welcome-host {
+        width: min(74%, 360px);
+    }
+
+    .welcome-host-frame {
+        max-height: none;
+    }
+
+    .welcome-badge {
+        left: -14px;
+    }
+
+    .welcome-note {
+        left: -22px;
+    }
+
+    /* Contact: heading, then the form - one column */
+    .contact {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "heading"
+            "form";
+    }
+
+    .contact .hero-enquiry {
+        max-width: 560px;
+        justify-self: start;
     }
 
     /* Phone menu: a rounded glass panel */
@@ -1831,11 +2225,27 @@ body {
 @media (max-width: 760px) {
     :root {
         --sheet-overlap: 26px;
-        --sheet-radius: 28px;
+        --sheet-radius: 12px;
     }
 
-    .search-section .search-panel {
-        grid-template-columns: minmax(0, 1fr);
+    .welcome-host {
+        width: min(84%, 330px);
+    }
+
+    /* The welcome card sits under the photo instead of on top of it */
+    .welcome-note {
+        position: relative;
+        left: auto;
+        bottom: auto;
+        width: auto;
+        margin: -36px 12px 0;
+    }
+
+    .welcome-badge {
+        top: 8%;
+        left: -10px;
+        padding: 8px 12px 8px 10px;
+        font-size: 12px;
     }
 
     /* The collage gets more room when it sits above the text */
@@ -1958,7 +2368,7 @@ body {
         min-height: 48px;
         padding-left: 20px;
         gap: 14px;
-        font-size: 11.5px;
+        font-size: 12px;
     }
 
     .button span {
@@ -1984,7 +2394,15 @@ body {
     .approach-inset,
     .approach-text::after,
     .hero-highlights li,
-    .principle:hover .principle-icon {
+    .principle:hover .principle-icon,
+    .welcome-backdrop,
+    .welcome-main,
+    .welcome-host,
+    .welcome-host-frame,
+    .welcome-host-frame img,
+    .welcome-badge,
+    .welcome-note,
+    .welcome-scroll span {
         animation: none;
     }
 
@@ -1992,3 +2410,3724 @@ body {
         transform: scaleX(1);
     }
 }
+
+
+/* =====================================================================
+   17. PROMO POPUP (flat offer banner)
+   The offer banner that opens when a visitor first arrives.
+   HTML: index.html (part 9). JavaScript: JS/home.js (part 5).
+   Every class starts with "promo-popup" so it never clashes with other styles.
+
+   How it opens: the popup is always in the page but invisible.
+   JavaScript adds the class "is-open", and the CSS below fades it in.
+
+   Offer colours (change them here):
+       deep red   #7a0f15 / #b3202a  - badge and price strip
+       gold       #f1cf86 / #c99a45  - borders, launch price, offer line
+   ===================================================================== */
+
+/* ---------- The dark overlay that covers the whole screen ---------- */
+.promo-popup {
+    position: fixed;
+    inset: 0;                 /* top, right, bottom and left = 0: covers the screen */
+    z-index: 10001;           /* above everything else on the page */
+    display: flex;
+    align-items: center;      /* centres the banner up and down */
+    justify-content: center;  /* centres the banner left and right */
+    padding: 24px;            /* space between the banner and the screen edge */
+    background: rgba(10, 14, 20, 0.78);   /* overlay colour: change 0.78 to make it lighter or darker */
+    opacity: 0;
+    visibility: hidden;       /* hidden until JavaScript adds "is-open" */
+    /* Closing: fade out first, then hide (the 0.45s delay waits for the fade) */
+    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+}
+
+.promo-popup.is-open {
+    opacity: 1;
+    visibility: visible;
+    /* Opening: show straight away, then fade in */
+    transition: opacity 0.45s ease, visibility 0s linear 0s;
+}
+
+/* While the popup is open, JavaScript adds this class to <html>
+   so the page behind it cannot scroll */
+html.promo-popup-locked,
+html.promo-popup-locked body {
+    overflow: hidden;
+}
+
+/* ---------- The banner window ---------- */
+.promo-popup-dialog {
+    position: relative;       /* the close button is placed inside this box */
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 780px;         /* banner width: change this value to make it bigger or smaller */
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);   /* newer browsers: ignores the phone address bar */
+    overflow: hidden;
+    border-radius: 8px;
+    background: #1b1410;
+    box-shadow: 0 40px 120px rgba(0, 0, 0, 0.6);
+    /* Start a little smaller, then grow into place */
+    opacity: 0;
+    transform: scale(0.9);
+    transition: transform 0.6s var(--ease-out), opacity 0.45s ease;
+}
+
+.promo-popup.is-open .promo-popup-dialog {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* ---------- The red close button (top-right corner) ---------- */
+.promo-popup-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;               /* sits above the banner */
+    display: grid;
+    place-items: center;
+    width: 34px;              /* button size */
+    height: 34px;
+    padding: 0;
+    border: 2px solid #ffffff;
+    border-radius: 50%;       /* round button */
+    color: #ffffff;
+    background: #d32f2f;      /* button colour */
+    font-size: 22px;          /* size of the X */
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+    transition: background 0.25s ease, transform 0.35s var(--ease-out);
+}
+
+.promo-popup-close:hover {
+    background: #b71c1c;      /* darker red on hover */
+    transform: rotate(90deg);
+}
+
+.promo-popup-close:focus-visible {
+    outline: 3px solid #f1cf86;
+    outline-offset: 2px;
+}
+
+.promo-popup-scroll {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;          /* scrolls inside the window if the screen is short */
+    overscroll-behavior: contain;
+}
+
+/* ---------- The banner: photo behind, three rows on top ---------- */
+.promo-popup-banner {
+    position: relative;
+    isolation: isolate;        /* keeps the photo and its shading behind the text */
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;   /* top row up, prices down, badge in the middle */
+    gap: 14px;
+    aspect-ratio: 3 / 2;       /* banner shape on desktop (width / height) */
+    padding: 14px 16px 16px;
+    color: #ffffff;
+    font-family: var(--font-ui);
+}
+
+.promo-popup-banner-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;         /* fills the banner without stretching */
+}
+
+/* Soft shading at the top and bottom so the white text is easy to read */
+.promo-popup-banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background:
+        linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0%, rgba(0, 0, 0, 0) 30%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 38%);
+}
+
+/* ---------- TOP ROW ---------- */
+.promo-popup-top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;   /* left | centre | right */
+    align-items: start;
+    gap: 10px;
+}
+
+/* "ABI ESTATES / PRESENTS" (top-left) */
+.promo-popup-presenter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-self: start;
+    gap: 3px;
+}
+
+.promo-popup-presenter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 6px;
+    border: 1px solid #c99a45;
+    border-radius: 4px;
+    background: #12231c;      /* dark forest green from the site */
+}
+
+.promo-popup-presenter-chip img {
+    width: 26px;
+    height: 26px;
+}
+
+.promo-popup-presenter-chip span {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.promo-popup-presenter-chip small {
+    font-size: 0.68em;
+    letter-spacing: 0.18em;
+}
+
+.promo-popup-presents {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+/* Project badge (top-centre) */
+.promo-popup-project {
+    text-align: center;
+}
+
+.promo-popup-project-name {
+    margin: 0;
+    padding: 9px 20px;
+    border: 1px solid #c99a45;
+    border-radius: 6px;
+    background: rgba(18, 35, 28, 0.92);
+    font-family: var(--font-display);
+    font-size: clamp(14px, 2.2vw, 19px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #f1cf86;            /* gold project name */
+}
+
+.promo-popup-project-place {
+    margin: 6px 0 0;
+    font-size: clamp(15px, 2.4vw, 20px);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+}
+
+/* RERA details (top-right, left of the close button) */
+.promo-popup-rera {
+    justify-self: end;
+    margin: 0;
+    padding-right: 40px;       /* room for the close button */
+    font-size: 11px;
+    font-weight: 800;
+    line-height: 1.45;
+    letter-spacing: 0.03em;
+    text-align: right;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- MIDDLE: the red offer badge ---------- */
+.promo-popup-badge {
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 0;
+    padding: 10px 34px 14px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #c62832 0%, #8d121b 100%);   /* badge red */
+    /* gold double border + shadow */
+    box-shadow:
+        0 0 0 3px #f1cf86,
+        0 0 0 6px #8a5a14,
+        0 20px 40px rgba(0, 0, 0, 0.5);
+    font-family: var(--font-ui);
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1;
+    text-align: center;
+    text-transform: uppercase;
+    transform: rotate(-2deg);   /* slight tilt: change to 0deg for straight */
+}
+
+.promo-popup-badge-small {
+    font-size: clamp(16px, 2.8vw, 24px);
+    letter-spacing: 0.04em;
+    color: #ffffff;
+}
+
+.promo-popup-badge-big {
+    margin-top: 4px;
+    font-size: clamp(26px, 5.4vw, 44px);   /* the biggest text in the banner */
+    letter-spacing: 0.01em;
+    color: #ffffff;
+    text-shadow: 0 3px 0 #b8862f, 0 6px 14px rgba(0, 0, 0, 0.45);   /* gold 3D edge */
+}
+
+/* ---------- BOTTOM: the price strip ---------- */
+.promo-popup-prices {
+    align-self: center;
+    width: min(100%, 520px);   /* strip width */
+    padding: 10px 14px 8px;
+    border: 2px solid #f1cf86;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #b3202a 0%, #7a0f15 100%);   /* strip red */
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+}
+
+.promo-popup-price-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.2fr;   /* the launch price gets a little more room */
+}
+
+.promo-popup-price {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 8px;
+    text-align: center;
+}
+
+/* Thin gold line between the prices */
+.promo-popup-price + .promo-popup-price {
+    border-left: 1px solid rgba(241, 207, 134, 0.6);
+}
+
+.promo-popup-price-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.promo-popup-price-value {
+    margin-top: 2px;
+    font-size: clamp(18px, 3vw, 24px);
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+}
+
+.promo-popup-price-value s {
+    text-decoration-color: #ffffff;
+    text-decoration-thickness: 2px;   /* the crossing-out line */
+}
+
+.promo-popup-price-value small {
+    margin-left: 2px;
+    font-size: 0.45em;
+    font-weight: 800;
+}
+
+/* The launch price: bigger and gold */
+.promo-popup-price-offer .promo-popup-price-label {
+    color: #f1cf86;
+}
+
+.promo-popup-price-offer .promo-popup-price-value {
+    font-size: clamp(22px, 3.8vw, 30px);
+    color: #f1cf86;
+}
+
+/* "LIMITED TIME PERIOD OFFER" + "Enquire now" */
+.promo-popup-offer-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px 12px;
+    margin: 7px 0 0;
+    padding-top: 6px;
+    border-top: 1px solid rgba(241, 207, 134, 0.45);
+    font-size: clamp(12px, 1.9vw, 15px);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffe3a8;
+}
+
+.promo-popup-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 6px;      /* pill shape */
+    background: linear-gradient(120deg, #f3d79c 0%, #d6a959 60%, #b88a43 100%);
+    color: #3a0a0d;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+}
+
+.promo-popup-cta:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.promo-popup-cta:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+}
+
+/* ---------- PHONES (600px and narrower): a taller banner ---------- */
+@media (max-width: 600px) {
+    .promo-popup {
+        padding: 12px;
+    }
+
+    .promo-popup-dialog {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+    }
+
+    .promo-popup-banner {
+        aspect-ratio: auto;
+        min-height: 560px;     /* banner height on phones */
+        gap: 18px;
+        padding: 12px 12px 14px;
+    }
+
+    /* Top row: "presents" on the left, project badge below, RERA under it */
+    .promo-popup-top {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 12px;
+    }
+
+    .promo-popup-rera {
+        justify-self: center;
+        padding-right: 0;
+        text-align: center;
+    }
+
+    .promo-popup-badge {
+        padding: 10px 22px 12px;
+    }
+
+    /* Prices: one under the other, label on the left, price on the right */
+    .promo-popup-price-row {
+        grid-template-columns: 1fr;
+    }
+
+    .promo-popup-price {
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 6px 2px;
+        text-align: left;
+    }
+
+    .promo-popup-price + .promo-popup-price {
+        border-left: 0;
+        border-top: 1px solid rgba(241, 207, 134, 0.45);
+    }
+
+    .promo-popup-price-label {
+        font-size: 12px;
+    }
+}
+
+/* ---------- Less motion: fade only, no growing or turning ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .promo-popup-dialog,
+    .promo-popup.is-open .promo-popup-dialog,
+    .promo-popup-close:hover,
+    .promo-popup-cta:hover {
+        transform: none;
+    }
+}
+/* 17. PROMO POPUP Ends Here */
+
+
+/* =====================================================================
+   18. FLASH OFFER (every page)
+   The "🔥 FLASH OFFER" tab on the right edge and the popup it opens.
+   Built by JS/core.js (part 12). The offer text is in JS/site-config.js.
+   The movement (@keyframes flash-...) is in CSS/animations.css.
+   Every class starts with "flash-offer" so it never clashes with other styles.
+
+   Offer colours (change them here):
+       navy     #0b1e3f / #13306a   - tab and popup background
+       emerald  #12a07a / #7ff0c8   - badge, ticks, countdown
+       gold     #d9b45a / #f3d79c   - borders, price, button
+   ===================================================================== */
+
+/* ---------- THE FLOATING TAB (desktop: right edge) ---------- */
+.flash-offer-tab {
+    position: fixed;
+    top: calc(48% + 86px);    /* just below the home page "Enquire / Properties" tab */
+    right: 0;
+    z-index: 19;              /* under the header (20), so it never covers the menu */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 46px;              /* tab width */
+    padding: 14px 0 16px;
+    overflow: hidden;
+    border: 1px solid #d9b45a;
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+    color: #ffffff;
+    background: linear-gradient(180deg, #13306a 0%, #0b1e3f 100%);   /* navy */
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+    /* slide in after 1.2 seconds, then a slow gold glow every 3.2 seconds */
+    animation:
+        flash-tab-in 0.8s var(--ease-out) 1.2s both,
+        flash-tab-glow 3.2s ease-in-out 2s infinite;
+    transition: width 0.3s var(--ease-out), background 0.3s ease, opacity 0.3s ease;
+}
+
+/* Thin emerald line on the inside edge */
+.flash-offer-tab::before {
+    content: "";
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    left: 0;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: #12a07a;
+}
+
+/* The shine that sweeps across the tab every 6 seconds */
+.flash-offer-tab::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 35%, rgba(255, 255, 255, 0.32) 50%, transparent 65%);
+    pointer-events: none;
+    animation: flash-tab-shine 6s ease-in-out 2.5s infinite;
+}
+
+.flash-offer-tab:hover {
+    width: 52px;              /* slides out a little on hover */
+    background: linear-gradient(180deg, #1a3d82 0%, #0f2752 100%);
+}
+
+.flash-offer-tab:focus-visible {
+    outline: 3px solid #d9b45a;
+    outline-offset: 3px;
+}
+
+.flash-offer-tab-fire {
+    font-size: 17px;
+    line-height: 1;
+    animation: flash-fire-sway 2.4s ease-in-out infinite;
+}
+
+/* Text runs from bottom to top */
+.flash-offer-tab-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    white-space: nowrap;
+}
+
+.flash-offer-tab-word {
+    color: #f3d79c;           /* "FLASH" in gold */
+}
+
+/* ---------- THE POPUP: dark overlay ---------- */
+.flash-offer {
+    position: fixed;
+    inset: 0;
+    z-index: 10002;           /* above everything */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(5, 12, 28, 0.74);   /* overlay: change 0.74 to make it lighter or darker */
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    visibility: hidden;       /* hidden until JavaScript adds "is-open" */
+    transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+}
+
+.flash-offer.is-open {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.4s ease, visibility 0s linear 0s;
+}
+
+/* JavaScript adds this to <html> so the page behind cannot scroll */
+html.flash-offer-locked,
+html.flash-offer-locked body {
+    overflow: hidden;
+}
+
+/* ---------- THE POPUP WINDOW ---------- */
+.flash-offer-dialog {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 880px;         /* popup width */
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow: hidden;
+    border-radius: 8px;
+    color: #ffffff;
+    background: #0b1e3f;
+    box-shadow: 0 50px 120px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(217, 180, 90, 0.5);
+    opacity: 0;
+    transform: translateY(26px) scale(0.96);   /* starts a little lower and smaller */
+    transition: transform 0.6s var(--ease-out), opacity 0.4s ease;
+}
+
+.flash-offer.is-open .flash-offer-dialog {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+/* Close button (top-right) */
+.flash-offer-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: #0b1e3f;
+    background: #ffffff;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    transition: background 0.25s ease, transform 0.35s var(--ease-out);
+}
+
+.flash-offer-close:hover {
+    background: #f3d79c;
+    transform: rotate(90deg);
+}
+
+.flash-offer-close:focus-visible {
+    outline: 3px solid #12a07a;
+    outline-offset: 3px;
+}
+
+/* Two columns: photo | offer details */
+.flash-offer-scroll {
+    display: grid;
+    grid-template-columns: 1fr 1.08fr;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;         /* scrolls inside the window on short screens */
+    overscroll-behavior: contain;
+}
+
+/* ---------- LEFT: photo, ribbon and discount badge ---------- */
+.flash-offer-media {
+    position: relative;
+    min-width: 0;
+    min-height: 320px;
+    overflow: hidden;
+    background: #13306a;
+}
+
+.flash-offer-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.08);   /* gently zooms out when the popup opens */
+    transition: transform 1.4s var(--ease-out);
+}
+
+.flash-offer.is-open .flash-offer-media img {
+    transform: scale(1);
+}
+
+/* Navy shading at the bottom of the photo */
+.flash-offer-media::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(11, 30, 63, 0) 45%, rgba(11, 30, 63, 0.6) 100%);
+}
+
+.flash-offer-ribbon {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    z-index: 1;
+    padding: 7px 14px;
+    border: 1px solid #d9b45a;
+    border-radius: 6px;
+    color: #f3d79c;
+    background: rgba(11, 30, 63, 0.85);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+/* Round emerald "SAVE ₹45 L" badge */
+.flash-offer-badge {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1;
+    display: grid;
+    place-content: center;
+    width: 104px;             /* badge size */
+    height: 104px;
+    border-radius: 50%;
+    color: #ffffff;
+    background: radial-gradient(circle at 30% 25%, #1fbf8f 0%, #0b7a5a 72%);   /* emerald */
+    box-shadow: 0 0 0 4px #0b1e3f, 0 0 0 6px #d9b45a, 0 16px 30px rgba(0, 0, 0, 0.45);
+    text-align: center;
+    transform: rotate(-8deg);
+}
+
+.flash-offer-badge small {
+    color: #f3d79c;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+}
+
+.flash-offer-badge strong {
+    font-family: var(--font-display);
+    font-size: 21px;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+/* ---------- RIGHT: offer details ---------- */
+.flash-offer-body {
+    min-width: 0;
+    padding: 40px 40px 32px 36px;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(18, 160, 122, 0.22), transparent 55%),
+        linear-gradient(160deg, #102a57 0%, #0b1e3f 60%, #081631 100%);
+}
+
+.flash-offer-eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 10px;
+    margin: 0 0 14px;
+    padding-right: 44px;      /* room for the close button */
+    color: #f3d79c;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+}
+
+/* "Ends in 33 days" chip */
+.flash-offer-countdown {
+    padding: 4px 10px;
+    border: 1px solid rgba(31, 191, 143, 0.55);
+    border-radius: 6px;
+    color: #7ff0c8;
+    background: rgba(18, 160, 122, 0.18);
+    letter-spacing: 0.12em;
+}
+
+.flash-offer-title {
+    margin: 0;
+    color: #ffffff;
+    font-family: var(--font-display);
+    font-size: clamp(26px, 3vw, 36px);   /* home name size */
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+}
+
+.flash-offer-location {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 10px 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 14px;
+}
+
+.flash-offer-location .icon {
+    color: #d9b45a;
+}
+
+.flash-offer-headline {
+    margin: 14px 0 0;
+    color: #f3d79c;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-style: italic;
+}
+
+/* Old price (crossed out) + new price */
+.flash-offer-prices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    margin: 18px 0 0;
+    padding: 14px 0;
+    border-top: 1px solid rgba(217, 180, 90, 0.3);
+    border-bottom: 1px solid rgba(217, 180, 90, 0.3);
+}
+
+.flash-offer-old-price {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 17px;
+    text-decoration-thickness: 2px;
+}
+
+.flash-offer-new-price {
+    font-family: var(--font-display);
+    font-size: 34px;          /* offer price size */
+    line-height: 1;
+    color: #f3d79c;
+    background: var(--gold-gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;   /* shows the gold gradient through the text */
+}
+
+.flash-offer-price-note {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+}
+
+.flash-offer-facts {
+    margin: 12px 0 0;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+
+/* Perks with emerald ticks */
+.flash-offer-perks {
+    display: grid;
+    gap: 9px;
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.flash-offer-perks li {
+    position: relative;
+    padding-left: 29px;
+    color: #ffffff;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.flash-offer-perks li::before {
+    content: "✓";
+    position: absolute;
+    top: 1px;
+    left: 0;
+    display: grid;
+    place-items: center;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    color: #ffffff;
+    background: #12a07a;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+/* The perks rise in one after another when the popup opens */
+.flash-offer.is-open .flash-offer-perks li {
+    animation: flash-perk-in 0.5s var(--ease-out) both;
+}
+
+.flash-offer.is-open .flash-offer-perks li:nth-child(1) { animation-delay: 0.25s; }
+.flash-offer.is-open .flash-offer-perks li:nth-child(2) { animation-delay: 0.35s; }
+.flash-offer.is-open .flash-offer-perks li:nth-child(3) { animation-delay: 0.45s; }
+.flash-offer.is-open .flash-offer-perks li:nth-child(4) { animation-delay: 0.55s; }
+
+/* Buttons */
+.flash-offer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+    margin-top: 24px;
+}
+
+/* "Get This Deal" */
+.flash-offer-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 50px;
+    padding: 0 26px;
+    border-radius: 6px;
+    color: #0b1e3f;
+    background: var(--gold-gradient);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    box-shadow: 0 12px 28px rgba(214, 169, 89, 0.35);
+    transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+}
+
+.flash-offer-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 36px rgba(214, 169, 89, 0.5);
+}
+
+/* "View the residence" */
+.flash-offer-more {
+    border-bottom: 1px solid rgba(127, 240, 200, 0.5);
+    color: #7ff0c8;
+    font-size: 13px;
+    font-weight: 700;
+    transition: color 0.25s ease;
+}
+
+.flash-offer-more:hover {
+    color: #ffffff;
+}
+
+.flash-offer-cta:focus-visible,
+.flash-offer-more:focus-visible {
+    outline: 3px solid #12a07a;
+    outline-offset: 3px;
+}
+
+.flash-offer-note {
+    margin: 18px 0 0;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 12px;
+}
+
+/* Words for screen readers only (e.g. "Was" before the old price) */
+.flash-offer-hidden-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- TABLETS (1000px and narrower) ---------- */
+@media (max-width: 1000px) {
+    .flash-offer-body {
+        padding: 34px 28px 28px;
+    }
+
+    .flash-offer-badge {
+        width: 92px;
+        height: 92px;
+    }
+}
+
+/* ---------- PHONES (760px and narrower) ---------- */
+@media (max-width: 760px) {
+    /* The tab becomes a small round-ended button in the bottom-left corner
+       (the home page "Enquire / Properties" box sits in the bottom-right corner) */
+    .flash-offer-tab {
+        top: auto;
+        right: auto;
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        left: 12px;
+        flex-direction: row;
+        gap: 6px;
+        width: auto;
+        height: 44px;
+        padding: 0 15px 0 12px;
+        border-right: 1px solid #d9b45a;
+        border-radius: 6px;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        animation:
+            flash-tab-rise 0.8s var(--ease-out) 1.2s both,
+            flash-tab-glow 3.2s ease-in-out 2s infinite;
+    }
+
+    .flash-offer-tab:hover {
+        width: auto;
+    }
+
+    .flash-offer-tab::before {
+        display: none;
+    }
+
+    .flash-offer-tab-fire {
+        font-size: 15px;
+    }
+
+    .flash-offer-tab-text {
+        writing-mode: horizontal-tb;
+        transform: none;
+    }
+
+    /* Home page: one row higher, so it never touches the "Enquire / Properties" box */
+    body[data-page="home"] .flash-offer-tab {
+        bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+
+    /* Hidden while the visitor is typing in a form.
+       (filter is used instead of opacity, because the slide-in animation controls opacity) */
+    body.is-typing .flash-offer-tab {
+        visibility: hidden;
+        filter: opacity(0);
+        pointer-events: none;
+        transition: filter 0.25s ease, visibility 0s linear 0.25s;
+    }
+
+    /* Popup: one column that scrolls */
+    .flash-offer {
+        padding: 12px;
+    }
+
+    .flash-offer-dialog {
+        max-height: calc(100vh - 24px);
+        max-height: calc(100dvh - 24px);
+        border-radius: 8px;
+    }
+
+    .flash-offer-close {
+        top: 10px;
+        right: 10px;
+    }
+
+    .flash-offer-scroll {
+        grid-template-columns: 1fr;
+    }
+
+    .flash-offer-media {
+        min-height: 0;
+        aspect-ratio: 16 / 10;   /* photo shape on phones */
+    }
+
+    .flash-offer-ribbon {
+        top: 14px;
+        left: 14px;
+    }
+
+    .flash-offer-badge {
+        right: 14px;
+        bottom: 14px;
+        width: 84px;
+        height: 84px;
+    }
+
+    .flash-offer-badge strong {
+        font-size: 17px;
+    }
+
+    .flash-offer-body {
+        padding: 24px 22px 24px;
+    }
+
+    .flash-offer-new-price {
+        font-size: 30px;
+    }
+
+    .flash-offer-cta {
+        flex: 1 1 100%;        /* full-width button */
+    }
+
+    .flash-offer-actions {
+        justify-content: center;
+    }
+}
+
+/* ---------- Less motion: no sliding, glowing or swaying ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .flash-offer-tab,
+    .flash-offer-tab::after,
+    .flash-offer-tab-fire,
+    .flash-offer.is-open .flash-offer-perks li {
+        animation: none;
+    }
+
+    .flash-offer-tab::after {
+        display: none;
+    }
+
+    .flash-offer-dialog,
+    .flash-offer.is-open .flash-offer-dialog,
+    .flash-offer-media img,
+    .flash-offer-close:hover,
+    .flash-offer-cta:hover {
+        transform: none;
+    }
+}
+/* 18. FLASH OFFER Ends Here */
+
+
+/* =====================================================================
+   19. AI CHAT ASSISTANT (every page)
+   The "ABI Property Assistant" chat button (bottom-right) and its window.
+   Built by JS/chatbot.js (loaded by JS/core.js, part 13).
+   The movement (@keyframes chat-...) is in CSS/animations.css.
+   Every class starts with "chatbot" so it never clashes with other styles.
+
+   Colours (change them here):
+       navy   #20392f / #2c4a3d   - button, header, visitor messages
+       gold   #d9b45a / #f3d79c   - ring, chips, send button
+       white  #ffffff / #faf6ee   - window and assistant messages
+   ===================================================================== */
+
+/* ---------- THE ROUND CHAT BUTTON (bottom-right) ---------- */
+.chatbot-launcher {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 9000;
+    display: grid;
+    place-items: center;
+    width: 62px;              /* button size */
+    height: 62px;
+    padding: 0;
+    border: 2px solid #d9b45a;
+    border-radius: 50%;
+    color: #ffffff;
+    background: linear-gradient(145deg, #33574a 0%, #20392f 100%);   /* navy */
+    box-shadow: 0 16px 36px rgba(18, 35, 28, 0.38);
+    cursor: pointer;
+    animation: chat-launcher-in 0.6s var(--ease-out) 1.6s both;
+    transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+}
+
+/* Soft gold ring that spreads out every few seconds */
+.chatbot-launcher::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border: 2px solid #d9b45a;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: chat-ring 3.6s ease-out 2.4s infinite;
+}
+
+.chatbot-launcher:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 22px 44px rgba(18, 35, 28, 0.45);
+}
+
+.chatbot-launcher:focus-visible {
+    outline: 3px solid #d9b45a;
+    outline-offset: 4px;
+}
+
+.chatbot-launcher svg {
+    width: 28px;
+    height: 28px;
+}
+
+/* Small gold "AI" label */
+.chatbot-launcher-badge {
+    position: absolute;
+    top: -4px;
+    left: -6px;
+    padding: 2px 6px;
+    border-radius: 6px;
+    color: #20392f;
+    background: var(--gold-gradient);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.4;
+}
+
+/* Gold dot when a new answer arrived while the chat was minimised */
+.chatbot-unread {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    display: none;
+    width: 13px;
+    height: 13px;
+    border: 2px solid #20392f;
+    border-radius: 50%;
+    background: #f3d79c;
+}
+
+.chatbot.has-unread .chatbot-unread {
+    display: block;
+}
+
+/* Hidden while the phone menu is open, so it never covers the menu */
+body:has(.nav-menu.open) .chatbot-launcher {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* ---------- THE CHAT WINDOW ---------- */
+.chatbot-window {
+    position: fixed;
+    right: 24px;
+    bottom: 100px;            /* just above the button */
+    z-index: 9001;
+    display: none;            /* shown when the chat is open */
+    flex-direction: column;
+    width: 390px;             /* window width */
+    /* window height: at most 640px, and always below the site header (96px) */
+    height: min(640px, calc(100vh - 210px));
+    height: min(640px, calc(100dvh - 210px));
+    overflow: hidden;
+    border: 1px solid rgba(217, 180, 90, 0.55);
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 40px 90px rgba(18, 35, 28, 0.35);
+    font-family: var(--font-ui);
+    color: #1d2433;
+}
+
+.chatbot.is-open .chatbot-window {
+    display: flex;
+    animation: chat-window-in 0.45s var(--ease-out) both;
+}
+
+.chatbot.no-animation .chatbot-window {
+    animation: none;
+}
+
+/* Header: avatar, name, minimise and close */
+.chatbot-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 14px 16px 18px;
+    color: #ffffff;
+    background:
+        radial-gradient(circle at 100% 0%, rgba(217, 180, 90, 0.25), transparent 55%),
+        linear-gradient(135deg, #2c4a3d 0%, #20392f 100%);
+}
+
+.chatbot-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 1.5px solid #d9b45a;
+    border-radius: 50%;
+    background: #ffffff;
+}
+
+.chatbot-heading {
+    flex: 1;
+    min-width: 0;
+}
+
+.chatbot-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.chatbot-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 3px 0 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 12px;
+}
+
+.chatbot-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #3ddc97;      /* green "online" dot */
+    box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.25);
+}
+
+.chatbot-header-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+    cursor: pointer;
+    transition: background 0.25s ease, color 0.25s ease;
+}
+
+.chatbot-header-button:hover {
+    color: #20392f;
+    background: #f3d79c;
+}
+
+.chatbot-header-button:focus-visible {
+    outline: 2px solid #f3d79c;
+    outline-offset: 2px;
+}
+
+.chatbot-header-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+/* ---------- MESSAGES ---------- */
+.chatbot-messages {
+    flex: 1;
+    min-height: 0;
+    padding: 18px 16px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: #faf6ee;      /* soft grey-white behind the messages */
+}
+
+.chatbot-message {
+    max-width: 88%;
+    margin: 0 0 12px;
+    padding: 11px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    animation: chat-message-in 0.35s var(--ease-out) both;
+}
+
+.chatbot-message p {
+    margin: 0;
+}
+
+.chatbot-message p + p,
+.chatbot-message p + ul,
+.chatbot-message ul + p {
+    margin-top: 6px;
+}
+
+.chatbot-message ul {
+    margin: 0;
+    padding-left: 18px;
+}
+
+/* Assistant: white bubble on the left */
+.chatbot-from-assistant {
+    border: 1px solid #ece2cf;
+    border-bottom-left-radius: 4px;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(32, 57, 47, 0.05);
+}
+
+/* Visitor: navy bubble on the right */
+.chatbot-from-user {
+    margin-left: auto;
+    border-bottom-right-radius: 4px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #33574a 0%, #20392f 100%);
+}
+
+.chatbot-welcome {
+    border-color: rgba(217, 180, 90, 0.6);
+    background: linear-gradient(180deg, #fffaf0 0%, #ffffff 100%);
+}
+
+.chatbot-error {
+    border-color: #f0c4c4;
+    background: #fff6f6;
+}
+
+.chatbot-retry {
+    margin-top: 8px;
+    padding: 6px 14px;
+    border: 1px solid #20392f;
+    border-radius: 6px;
+    color: #20392f;
+    background: #ffffff;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+/* "Typing" indicator: three dots */
+.chatbot-typing {
+    display: inline-flex;
+    gap: 5px;
+    padding: 14px 16px;
+}
+
+.chatbot-typing span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #2c4a3d;
+    animation: chat-typing-dot 1.1s ease-in-out infinite;
+}
+
+.chatbot-typing span:nth-child(2) { animation-delay: 0.15s; }
+.chatbot-typing span:nth-child(3) { animation-delay: 0.3s; }
+
+/* Suggested question chips */
+.chatbot-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin: 0 0 14px;
+}
+
+.chatbot-chip {
+    padding: 7px 12px;
+    border: 1px solid #d9b45a;
+    border-radius: 6px;
+    color: #20392f;
+    background: #ffffff;
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.25s ease, transform 0.25s var(--ease-out);
+}
+
+.chatbot-chip:hover {
+    background: #fff4dc;
+    transform: translateY(-1px);
+}
+
+.chatbot-chip:focus-visible,
+.chatbot-retry:focus-visible {
+    outline: 2px solid #2c4a3d;
+    outline-offset: 2px;
+}
+
+/* ---------- HOME CARDS ---------- */
+.chatbot-cards {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 14px;
+}
+
+.chatbot-card {
+    display: grid;
+    grid-template-columns: 96px 1fr;   /* photo | details */
+    overflow: hidden;
+    border: 1px solid #ece2cf;
+    border-radius: 8px;
+    background: #ffffff;
+    animation: chat-message-in 0.35s var(--ease-out) both;
+}
+
+.chatbot-card img {
+    width: 100%;
+    height: 100%;
+    min-height: 118px;
+    object-fit: cover;
+}
+
+.chatbot-card-body {
+    min-width: 0;
+    padding: 10px 12px;
+}
+
+.chatbot-card h4 {
+    margin: 0 0 3px;
+    color: #20392f;
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    line-height: 1.25;
+}
+
+.chatbot-card-meta {
+    margin: 0;
+    color: #5a6275;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.chatbot-card-prices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin: 5px 0 0;
+}
+
+.chatbot-card-price {
+    color: #20392f;
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.chatbot-card-price s {
+    color: #8a91a3;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.chatbot-card-offer {
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: #20392f;
+    background: #fff0cc;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.chatbot-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.chatbot-card-actions a,
+.chatbot-card-actions button {
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.chatbot-card-actions a {
+    border: 1px solid #20392f;
+    color: #20392f;
+}
+
+.chatbot-card-actions button {
+    border: 0;
+    color: #20392f;
+    background: var(--gold-gradient);
+}
+
+/* ---------- ENQUIRY FORM (inside the chat) ---------- */
+.chatbot-enquiry {
+    display: grid;
+    gap: 9px;
+    margin: 0 0 14px;
+    padding: 14px;
+    border: 1px solid rgba(217, 180, 90, 0.7);
+    border-radius: 8px;
+    background: #ffffff;
+    animation: chat-message-in 0.35s var(--ease-out) both;
+}
+
+.chatbot-enquiry-title {
+    margin: 0 0 2px;
+    color: #20392f;
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 700;
+}
+
+.chatbot-enquiry label {
+    display: grid;
+    gap: 3px;
+}
+
+.chatbot-enquiry label span {
+    color: #5a6275;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.chatbot-enquiry input {
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 11px;
+    border: 1px solid #d5d9e3;
+    border-radius: 6px;
+    color: #1d2433;
+    background: #ffffff;
+    font-size: 14px;
+}
+
+.chatbot-enquiry input:focus {
+    border-color: #2c4a3d;
+    outline: 2px solid rgba(19, 48, 106, 0.15);
+}
+
+/* "I would like to book a site visit" tick box: box and text on one line */
+.chatbot-enquiry label.chatbot-enquiry-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
+
+.chatbot-enquiry .chatbot-enquiry-check input {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    accent-color: #2c4a3d;   /* navy tick */
+}
+
+.chatbot-enquiry .chatbot-enquiry-check span {
+    color: #1d2433;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.chatbot-enquiry-message {
+    min-height: 1em;
+    margin: 0;
+    color: #a33a3a;
+    font-size: 12px;
+}
+
+.chatbot-enquiry button {
+    min-height: 44px;
+    border: 0;
+    border-radius: 6px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #33574a 0%, #20392f 100%);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+}
+
+.chatbot-enquiry button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* ---------- INPUT BOX ---------- */
+.chatbot-input {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 12px 12px 8px;
+    border-top: 1px solid #ece2cf;
+    background: #ffffff;
+}
+
+.chatbot-input textarea {
+    flex: 1;
+    min-height: 44px;
+    max-height: 110px;
+    padding: 11px 14px;
+    border: 1px solid #d5d9e3;
+    border-radius: 8px;
+    color: #1d2433;
+    background: #faf6ee;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.45;
+    resize: none;
+}
+
+.chatbot-input textarea:focus {
+    border-color: #2c4a3d;
+    outline: 2px solid rgba(19, 48, 106, 0.15);
+    background: #ffffff;
+}
+
+.chatbot-send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: #20392f;
+    background: var(--gold-gradient);   /* gold send button */
+    cursor: pointer;
+    transition: transform 0.25s var(--ease-out), opacity 0.25s ease;
+}
+
+.chatbot-send:hover {
+    transform: scale(1.06);
+}
+
+.chatbot-send:disabled {
+    opacity: 0.5;
+    cursor: wait;
+}
+
+.chatbot-send svg {
+    width: 20px;
+    height: 20px;
+}
+
+.chatbot-disclaimer {
+    margin: 0;
+    padding: 0 14px 10px;
+    color: #8a91a3;
+    background: #ffffff;
+    font-size: 12px;
+    text-align: center;
+}
+
+/* Words for screen readers only */
+.chatbot-hidden-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* ---------- SHORT LAPTOP SCREENS: move the button left of the FLASH OFFER tab ---------- */
+@media (min-width: 761px) and (max-height: 700px) {
+    .chatbot-launcher {
+        right: 66px;
+    }
+
+    .chatbot-window {
+        right: 66px;
+    }
+}
+
+/* ---------- PHONES (760px and narrower) ---------- */
+@media (max-width: 760px) {
+    .chatbot-launcher {
+        right: 14px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        width: 54px;
+        height: 54px;
+    }
+
+    /* Home page: one row higher, above the "Enquire / Properties" box */
+    body[data-page="home"] .chatbot-launcher {
+        bottom: calc(68px + env(safe-area-inset-bottom));
+    }
+
+    .chatbot-launcher svg {
+        width: 24px;
+        height: 24px;
+    }
+}
+
+/* ---------- SMALL PHONES (600px and narrower): the chat fills the screen ---------- */
+@media (max-width: 600px) {
+    .chatbot-window {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        border-radius: 0;
+    }
+
+    .chatbot.is-open .chatbot-launcher {
+        display: none;         /* the window has its own minimise and close buttons */
+    }
+
+    html.chatbot-is-open,
+    html.chatbot-is-open body {
+        overflow: hidden;      /* the page behind does not scroll */
+    }
+
+    .chatbot-header {
+        padding-top: calc(14px + env(safe-area-inset-top));
+    }
+
+    .chatbot-input {
+        padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+
+    .chatbot-message {
+        max-width: 92%;
+    }
+
+    .chatbot-input textarea {
+        font-size: 16px;       /* 16px stops iPhones zooming in when typing */
+    }
+
+    .chatbot-enquiry input {
+        font-size: 16px;
+    }
+}
+
+/* ---------- Less motion: no popping, rings or bouncing ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .chatbot-launcher,
+    .chatbot-launcher::before,
+    .chatbot.is-open .chatbot-window,
+    .chatbot-message,
+    .chatbot-card,
+    .chatbot-enquiry,
+    .chatbot-typing span {
+        animation: none;
+    }
+
+    .chatbot-launcher::before {
+        display: none;
+    }
+
+    .chatbot-launcher:hover,
+    .chatbot-chip:hover,
+    .chatbot-send:hover {
+        transform: none;
+    }
+}
+/* 19. AI CHAT ASSISTANT Ends Here */
+
+
+/* =====================================================================
+   20. PAGE 2 (COLLECTION CAROUSEL, OFFERS, REVIEWS), NEARBY FACILITIES
+       AND THE SITE-WIDE TYPOGRAPHY LAYER
+   Loaded last in this file, so these rules win.
+      20a. Helpers
+      20b. Collection heading + tabs
+      20c. Carousel (property cards and reviews)
+      20d. Property card: price, affordable badge, nearby chips
+      20e. Special offers
+      20f. Customer reviews
+      20g. Property details page: What's nearby
+      20h. Typography (every page)
+      20i. Responsive
+   ===================================================================== */
+
+/* ---------- 20a. Helpers ---------- */
+
+/* Hidden on screen, but still read by screen readers */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Page 2 sections: less empty space between them */
+.properties {
+    padding-top: clamp(56px, 7vw, 88px);
+    padding-bottom: 32px;
+}
+
+.offers,
+.reviews {
+    position: relative;
+    padding-top: clamp(40px, 5vw, 64px);
+    padding-bottom: clamp(40px, 5vw, 64px);
+    background-color: var(--paper);
+}
+
+.reviews {
+    background-color: var(--paper-deep);
+}
+
+.offers .section-title,
+.reviews .section-title {
+    margin: 10px 0 26px;
+}
+
+/* ---------- 20b. Collection heading + tabs ---------- */
+.collection-head {
+    margin-bottom: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px 32px;
+}
+
+.collection-head .section-title {
+    margin: 10px 0 0;
+}
+
+.collection-tabs {
+    padding: 5px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    border: 1px solid rgba(var(--gold-rgb), 0.4);
+    border-radius: 6px;
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+}
+
+.collection-tab {
+    padding: 10px 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border: 0;
+    border-radius: 6px;
+    color: var(--ink);
+    background: transparent;
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.25s, color 0.25s;
+}
+
+/* The number on each tab */
+.collection-tab span {
+    min-width: 26px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    color: var(--bronze);
+    background: rgba(var(--gold-rgb), 0.18);
+    font-size: 12px;
+    text-align: center;
+}
+
+.collection-tab:hover {
+    background: rgba(var(--gold-rgb), 0.14);
+}
+
+/* The chosen tab: deep green */
+.collection-tab.active {
+    color: var(--white);
+    background: var(--palm);
+}
+
+.collection-tab.active span {
+    color: var(--palm);
+    background: var(--light-gold);
+}
+
+.collection-tab:focus-visible {
+    outline: 2px solid var(--bronze);
+    outline-offset: 2px;
+}
+
+/* Counter + "View all properties" under the row */
+.collection-controls {
+    margin-top: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 24px;
+}
+
+.collection-count {
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.sample-note {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ---------- 20c. Carousel ----------
+   Layout: [ ← ] [ row of cards that scrolls sideways ] [ → ]
+   scroll-snap makes each card stop neatly at the left edge. */
+.carousel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+}
+
+.carousel[hidden] {
+    display: none;
+}
+
+.carousel-track,
+.carousel-track.property-grid {
+    max-width: none;
+    margin: 0;
+    padding: 12px 4px 22px;   /* room for the card shadows and the hover lift */
+    display: flex;
+    gap: 24px;               /* ★ space between cards */
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(var(--bronze-rgb), 0.45) transparent;
+}
+
+.carousel-track:focus-visible {
+    outline: 2px solid var(--bronze);
+    outline-offset: 4px;
+    border-radius: 6px;
+}
+
+/* 3 cards at a time on big screens (2 on tablets, 1 on phones: see 20i) */
+.carousel-track > .property-card,
+.carousel-track > .review-card {
+    flex: 0 0 calc((100% - 48px) / 3);
+    min-width: 0;
+    scroll-snap-align: start;
+}
+
+/* Round arrow buttons */
+.carousel-arrow {
+    width: 52px;
+    height: 52px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(var(--gold-rgb), 0.55);
+    border-radius: 50%;
+    color: var(--palm);
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+    font-size: 20px;
+    cursor: pointer;
+    transition: background-color 0.25s, color 0.25s, opacity 0.25s, transform 0.25s;
+}
+
+.carousel-arrow:hover:not(:disabled) {
+    color: var(--white);
+    background: var(--palm);
+    transform: scale(1.06);
+}
+
+/* Nothing more to see on that side */
+.carousel-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.property-empty {
+    padding: 40px 0;
+    color: var(--muted);
+}
+
+/* ---------- 20d. Property card: price, affordable badge, nearby chips ---------- */
+
+/* Card title: the heading font, bold */
+.property-info h3,
+.page-property-card .property-info h3 {
+    font-family: var(--font-display);
+    font-size: clamp(21px, 1.6vw, 24px);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+/* PRICE: big, bold and bronze so it stands out (on every page) */
+.property-price,
+.page-property-card .property-price,
+body[data-page] .page-property-card .property-price {
+    font-family: var(--font-ui);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    color: var(--bronze);
+}
+
+/* Location line: normal letters (not capitals), so long names fit */
+.property-location,
+.page-property-card .property-location {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-transform: none;
+}
+
+.property-info h3 {
+    margin-bottom: 4px;
+}
+
+/* Cards in the sliding row: no empty space saved for 2-line titles, and the
+   bedrooms | bathrooms | size strip always sits at the bottom of the card */
+.carousel-track > .property-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.carousel-track .property-info {
+    flex: 1;
+    grid-template-rows: auto auto 1fr;
+    row-gap: 12px;
+}
+
+.carousel-track .property-info > div,
+.carousel-track .property-info h3 {
+    min-height: 0;
+}
+
+.carousel-track .property-details {
+    align-self: end;
+}
+
+/* Green "Under ₹2 Cr" badge, top-right of the photo */
+.property-affordable {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 2;
+    padding: 6px 12px;
+    border-radius: 6px;
+    color: #fff;
+    background: #2f7a4f;   /* ★ badge colour */
+    box-shadow: 0 6px 16px rgba(20, 60, 36, 0.3);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+/* Affordable cards get a soft green outline */
+.property-card.is-affordable {
+    border-color: rgba(47, 122, 79, 0.45);
+}
+
+/* "Nearby" chips: small icons with short labels. Each opens Google Maps.
+   grid-column: 1 / -1 = use the full width of the card (title | price grid) */
+.property-nearby,
+.page-property-card .property-nearby {
+    grid-column: 1 / -1;
+    align-self: start;
+    margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+
+.property-nearby-label {
+    margin-right: 2px;
+    color: var(--bronze);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.nearby-chip {
+    padding: 4px 8px 4px 7px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 1px solid rgba(var(--palm-rgb), 0.16);
+    border-radius: 6px;
+    color: var(--palm);
+    background: rgba(var(--paper-rgb), 0.9);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 700;
+    transition: background-color 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.nearby-chip .icon {
+    width: 14px;
+    height: 14px;
+    color: var(--bronze);
+}
+
+.nearby-chip:hover {
+    color: var(--white);
+    background: var(--palm);
+    border-color: var(--palm);
+}
+
+.nearby-chip:hover .icon {
+    color: var(--light-gold);
+}
+
+/* ---------- 20e. Special offers ---------- */
+.offer-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.offer-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(var(--gold-rgb), 0.4);
+    border-radius: 8px;
+    background: var(--white);
+    box-shadow: var(--shadow-card);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.offer-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lift);
+}
+
+.offer-image {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+}
+
+.offer-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.6s;
+}
+
+.offer-card:hover .offer-image img {
+    transform: scale(1.05);
+}
+
+/* "Save ₹45 L" ribbon on the photo */
+.offer-badge {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    padding: 7px 14px;
+    border-radius: 6px;
+    color: #fff;
+    background: #b3402a;   /* ★ offer colour (warm red) */
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+}
+
+.offer-body {
+    flex: 1;
+    padding: 18px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.offer-label {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #b3402a;
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.offer-label .icon {
+    width: 15px;
+    height: 15px;
+}
+
+.offer-body h3 {
+    margin: 2px 0 0;
+    font-family: var(--font-display);
+    font-size: 23px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.offer-place {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+/* Old price crossed out, new price big and bold */
+.offer-prices {
+    margin: 6px 0 2px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    font-family: var(--font-ui);
+}
+
+.offer-prices s,
+.offer-prices span {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.offer-prices strong {
+    color: var(--bronze);
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.offer-perks {
+    margin: 4px 0 0;
+    padding: 0;
+    display: grid;
+    gap: 4px;
+    list-style: none;
+    font-size: 14px;
+    color: var(--ink);
+}
+
+.offer-perks li::before {
+    content: "✓";
+    margin-right: 8px;
+    color: #2f7a4f;
+    font-weight: 800;
+}
+
+.offer-button {
+    margin-top: auto;
+    padding-top: 14px;
+    align-self: flex-start;
+    color: var(--palm);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 800;
+    border-bottom: 2px solid var(--gold);
+}
+
+.offer-button:hover {
+    color: var(--bronze);
+}
+
+/* The "Best value" card: deep green, no photo */
+.offer-card-value {
+    color: var(--white);
+    background:
+        radial-gradient(ellipse at 90% 10%, rgba(var(--gold-rgb), 0.28), transparent 60%),
+        linear-gradient(150deg, var(--palm), var(--forest-deep));
+}
+
+.offer-card-value .offer-body {
+    padding: 28px 26px;
+    justify-content: center;
+    gap: 10px;
+}
+
+.offer-card-value .offer-button {
+    margin-top: 10px;
+}
+
+.offer-card-value .offer-label,
+.offer-card-value .offer-prices strong {
+    color: var(--light-gold);
+}
+
+.offer-card-value h3 {
+    font-size: 30px;
+    color: var(--white);
+}
+
+.offer-card-value .offer-place,
+.offer-card-value .offer-prices span {
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.offer-card-value .offer-button {
+    color: var(--white);
+    border-color: var(--light-gold);
+}
+
+/* ---------- 20f. Customer reviews ---------- */
+.review-card {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    border: 1px solid rgba(var(--gold-rgb), 0.35);
+    border-radius: 8px;
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+}
+
+.review-stars {
+    display: inline-flex;
+    gap: 3px;
+}
+
+.review-stars .icon,
+.reviews-empty-stars .icon {
+    width: 18px;
+    height: 18px;
+    color: rgba(var(--ink-rgb), 0.2);
+}
+
+.review-stars .icon.is-on {
+    color: #d9a33a;
+}
+
+.review-text {
+    margin: 0;
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.65;
+}
+
+.review-person {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.review-avatar {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    object-fit: cover;
+    color: var(--light-gold);
+    background: var(--palm);
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.review-person p {
+    margin: 0;
+    display: grid;
+    font-size: 15px;
+}
+
+.review-person span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Shown while there are no real reviews yet */
+.reviews-empty {
+    max-width: 640px;
+    padding: 28px;
+    display: grid;
+    justify-items: start;
+    gap: 10px;
+    border: 1px dashed rgba(var(--bronze-rgb), 0.4);
+    border-radius: 8px;
+    background: rgba(var(--white-rgb), 0.7);
+}
+
+.reviews-empty[hidden] {
+    display: none;
+}
+
+.reviews-empty p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.reviews-empty strong {
+    color: var(--ink);
+}
+
+.reviews-empty-stars {
+    display: inline-flex;
+    gap: 3px;
+}
+
+/* ---------- 20g. Property details page: What's nearby ---------- */
+.nearby-section {
+    margin-top: clamp(40px, 5vw, 64px);
+}
+
+.nearby-section h2 {
+    margin: 8px 0 20px;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 700;
+}
+
+.nearby-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 14px;
+}
+
+.nearby-item {
+    padding: 16px;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--white);
+}
+
+/* Parks, hospitals, airport, rail, bus and IT parks: gold border */
+.nearby-item.is-featured {
+    border-color: rgba(var(--gold-rgb), 0.7);
+    background: linear-gradient(160deg, rgba(var(--gold-rgb), 0.12), var(--white) 70%);
+}
+
+.nearby-icon {
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    flex: none;
+    border-radius: 50%;
+    background: var(--palm);
+}
+
+.nearby-icon .icon {
+    width: 22px;
+    height: 22px;
+    color: var(--light-gold);
+}
+
+.nearby-item h3 {
+    margin: 0 0 4px;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.nearby-item ul {
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.nearby-item a {
+    color: var(--bronze);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.nearby-item a:hover {
+    text-decoration: underline;
+}
+
+.nearby-note {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ---------- 20h. Typography (every page) ----------
+   Fonts: Playfair Display for headings, Manrope for everything else
+   (set in variables.css). Sizes never go below 12px. */
+body {
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+/* Section headings: bold serif, italic words lighter */
+.section-title,
+.page-hero h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+}
+
+.section-title em,
+.page-hero h1 em {
+    font-weight: 500;
+}
+
+/* Paragraphs: comfortable size and spacing */
+p {
+    line-height: 1.7;
+}
+
+/* Small uppercase labels above headings */
+.eyebrow {
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+}
+
+/* Menu links */
+.nav-link {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 600;
+}
+
+/* Buttons */
+.button,
+.nav-cta {
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    font-weight: 800;
+}
+
+/* Underlined text links */
+.text-link {
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+/* Property details page: price and facts easy to read */
+.property-detail-price {
+    font-family: var(--font-ui);
+    font-weight: 800;
+    color: var(--bronze);
+}
+
+.property-detail-facts dt {
+    font-size: 12px;
+}
+
+.property-detail-facts dd {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* ---------- 20i. Responsive ---------- */
+@media (max-width: 1100px) {
+    .offer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .carousel-track > .property-card,
+    .carousel-track > .review-card {
+        flex-basis: calc((100% - 24px) / 2);   /* 2 cards at a time */
+    }
+}
+
+@media (max-width: 760px) {
+    /* The arrows float over the row, so the cards get the full width */
+    .carousel {
+        position: relative;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .carousel-arrow {
+        position: absolute;
+        top: 34%;
+        z-index: 3;
+        width: 44px;
+        height: 44px;
+    }
+
+    .carousel-prev {
+        left: -6px;
+    }
+
+    .carousel-next {
+        right: -6px;
+    }
+
+    .carousel-track > .property-card,
+    .carousel-track > .review-card {
+        flex-basis: 86%;   /* 1 card, with the next one peeking in */
+    }
+
+    .offer-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .collection-tabs {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .collection-tab {
+        flex: 1;
+        justify-content: center;
+        padding: 10px 8px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+}
+
+/* Small phones: everything stays on one line */
+@media (max-width: 480px) {
+    /* The numbers on the tabs are hidden, so the tab names fit */
+    .collection-tab span {
+        display: none;
+    }
+
+    /* Search panel labels: a little closer together, so "Property type" fits */
+    .welcome-search .search-field,
+    .welcome-search .search-field + .search-field {
+        padding: 9px 11px;
+    }
+
+    .welcome-search .search-field > span {
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+    }
+
+    .welcome-search .search-field select {
+        font-size: 15px;
+    }
+}
+/* 20. Ends Here */
+
+
+/* =====================================================================
+   21. SPACING + SMALL CONTENT BLOCKS (every page)
+   Loaded last, so these rules win.
+      21a. Spacing: less empty space between sections
+      21b. Short points list (icon + title + one line)
+      21c. Neighbourhood links (About page)
+      21d. Buying tips (Blogs page) and "Before you buy" (home page)
+      21e. Similar homes (property details page)
+      21f. Responsive
+   ★ To make ALL inner page sections tighter or roomier, change the
+     numbers in ".page-section" below.
+   ===================================================================== */
+
+/* ---------- 21a. Spacing ---------- */
+
+/* Inner pages: page header and sections */
+.page-hero {
+    padding-top: clamp(40px, 5vw, 72px);
+    padding-bottom: clamp(24px, 3vw, 40px);
+}
+
+.page-section {
+    padding-top: clamp(20px, 2.5vw, 32px);
+    padding-bottom: clamp(40px, 5vw, 64px);   /* ★ space under each section */
+}
+
+.page-section-heading {
+    margin-bottom: clamp(18px, 2vw, 28px);
+}
+
+/* Inner page headers with an arch photo: a little shorter */
+.page-hero:not(.properties-page-hero) {
+    min-height: clamp(400px, 56vh, 540px);
+}
+
+/* Property details page: no arch photo, so no tall empty header */
+.property-detail-heading.page-hero {
+    min-height: 0;
+    padding-right: var(--page-gutter);
+    padding-bottom: 12px;
+}
+
+/* Inner page footer: a shorter skyline drawing, so less empty space on top */
+.page-footer {
+    padding-top: clamp(84px, 8.5vw, 116px);
+    background:
+        url("../IMAGES/skyline-chennai.svg") center 18px / auto clamp(54px, 6vw, 80px) repeat-x,
+        var(--forest-deep);
+}
+
+/* Home page sections */
+.intro,
+.principles {
+    padding-top: clamp(44px, 5vw, 64px);
+    padding-bottom: clamp(44px, 5vw, 64px);
+}
+
+.journal {
+    padding-top: clamp(52px, 5.5vw, 72px);
+    padding-bottom: clamp(44px, 5vw, 64px);
+}
+
+.contact {
+    padding-top: clamp(64px, 7vw, 96px);
+    padding-bottom: clamp(110px, 12vw, 170px);   /* room for the skyline drawing */
+}
+
+.contact::after {
+    height: clamp(80px, 10vw, 150px);   /* the skyline drawing at the bottom */
+}
+
+/* Image + text sections: the text column sits at the top of the photo */
+.page-image-story {
+    align-items: center;
+    gap: clamp(28px, 4.5vw, 64px);
+}
+
+/* ---------- 21b. Short points list ----------
+   A small 2 x 2 list under a paragraph: icon, bold title, one short line. */
+.story-points-title {
+    margin: 22px 0 10px;
+    color: var(--bronze);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.story-points {
+    margin: 0 0 20px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    list-style: none;
+}
+
+.story-points li {
+    padding: 12px 14px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 2px;
+    align-items: start;
+    border: 1px solid rgba(var(--gold-rgb), 0.35);
+    border-radius: var(--radius-small);
+    background: rgba(var(--white-rgb), 0.75);
+}
+
+.story-points .icon {
+    grid-row: span 2;
+    width: 20px;
+    height: 20px;
+    margin-top: 2px;
+    color: var(--bronze);
+}
+
+.story-points strong {
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 14.5px;
+    font-weight: 800;
+}
+
+.story-points li > span:not(.icon) {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+/* ---------- 21c. Neighbourhood links (About page) ---------- */
+.area-chips {
+    margin: 0 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.area-chips a {
+    padding: 7px 12px 7px 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid rgba(var(--gold-rgb), 0.45);
+    border-radius: var(--radius-small);
+    color: var(--palm);
+    background: var(--white);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    font-weight: 700;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.area-chips .icon {
+    width: 15px;
+    height: 15px;
+    color: var(--bronze);
+}
+
+.area-chips a:hover {
+    color: var(--white);
+    background: var(--palm);
+}
+
+.area-chips a:hover .icon {
+    color: var(--light-gold);
+}
+
+/* ---------- 21d. Buying tips (Blogs page) + "Before you buy" (home page) ---------- */
+.buying-tips-title {
+    margin: 10px 0 22px;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 700;
+}
+
+.buying-tips {
+    margin: 0 0 22px;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    list-style: none;
+}
+
+.buying-tips li {
+    padding: 20px;
+    display: grid;
+    align-content: start;
+    gap: 8px;
+    border: 1px solid rgba(var(--gold-rgb), 0.4);
+    border-top: 3px solid var(--bronze);
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+}
+
+.buying-tips .icon {
+    width: 26px;
+    height: 26px;
+    color: var(--bronze);
+}
+
+.buying-tips strong {
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.buying-tips li > span:not(.icon) {
+    color: var(--muted);
+    font-size: 14.5px;
+    line-height: 1.6;
+}
+
+/* Home page: the reviews note and "Before you buy" side by side.
+   When real reviews are added, the note hides and the checks use the full width. */
+.reviews-body {
+    margin-top: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 20px;
+}
+
+.reviews-body > * {
+    flex: 1 1 340px;
+    max-width: none;
+}
+
+.reviews-body > [hidden] {
+    display: none;
+}
+
+.buying-checks {
+    padding: 22px 24px;
+    border: 1px solid rgba(var(--gold-rgb), 0.45);
+    border-radius: var(--radius);
+    background: var(--white);
+}
+
+.buying-checks .story-points-title {
+    margin-top: 0;
+}
+
+.buying-checks .story-points {
+    margin-bottom: 14px;
+}
+
+/* ---------- 21e. Similar homes (property details page) ---------- */
+.similar-section {
+    margin-top: clamp(36px, 4.5vw, 56px);
+}
+
+.similar-section[hidden] {
+    display: none;
+}
+
+.similar-section h2 {
+    margin: 8px 0 20px;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3vw, 38px);
+    font-weight: 700;
+}
+
+.nearby-section {
+    margin-top: clamp(32px, 4vw, 48px);
+}
+
+/* ---------- 21f. Responsive ---------- */
+@media (max-width: 1100px) {
+    .buying-tips {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    .similar-section .listing-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .story-points,
+    .buying-tips,
+    .similar-section .listing-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* 21. Ends Here */
+
+
+/* =====================================================================
+   22. WELCOME CUTOUT, NEARBY FACILITIES, APPROVALS, CHAT OPTIONS
+      22a. Welcome cutout image (transparent PNG, no frame)
+      22b. Nearby facilities (home page, page 3)
+      22c. Approvals & registration (home page)
+      22d. Chat assistant: answer buttons
+      22e. Responsive
+   ===================================================================== */
+
+/* ---------- 22a. Welcome lady (transparent cutout) ----------
+   Big screens: she stands on the bottom edge of the first screen, on the right,
+   so the cut-off edge of the photo is hidden behind the rounded top of the
+   property section below.
+   Her open hand points to the search panel. Her width is the right-hand grid
+   column (the same sum as the grid in part 4) plus a little of the side gutter,
+   so her hand always stops before the search panel.
+   ★ Change "+ var(--page-gutter)" to make her a little bigger or smaller. */
+.welcome-host.is-cutout {
+    position: absolute;
+    grid-area: auto;                    /* measured from the whole first screen, not one grid cell */
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    width: calc((100% - 2 * var(--page-gutter) - clamp(36px, 5vw, 90px)) * 0.4 + var(--page-gutter));
+    max-width: 640px;
+    height: auto;
+    aspect-ratio: 1162 / 1138;          /* the shape of the image: never stretched */
+    margin: 0;
+    animation: rise-in 1s 0.25s var(--ease-out) both;
+}
+
+/* Warm gold spotlight behind her, so her green blazer stands out from the green background.
+   ★ Change 0.42 / 0.16 to make the light stronger (bigger) or softer (smaller). */
+.welcome-host.is-cutout::before {
+    inset: -18% -6% 0 14%;
+    border: 0;
+    border-radius: 50% 50% 0 0;
+    background: radial-gradient(ellipse 55% 60% at 58% 42%, rgba(var(--light-gold-rgb), 0.42), rgba(var(--light-gold-rgb), 0.16) 45%, transparent 72%);
+    transform: none;
+}
+
+/* No frame, no border, no background: only the cutout */
+.welcome-host.is-cutout .welcome-host-frame {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: auto;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    overflow: visible;
+    clip-path: none;
+    animation: none;
+}
+
+.welcome-host.is-cutout .welcome-host-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    /* a thin gold rim light around her outline + a soft shadow */
+    filter: drop-shadow(0 0 1.5px rgba(var(--light-gold-rgb), 0.85)) drop-shadow(0 0 18px rgba(var(--light-gold-rgb), 0.25)) drop-shadow(0 24px 40px rgba(4, 10, 8, 0.4));
+    animation: none;
+}
+
+/* "128 homes" card: in the empty space above her hand */
+.welcome-host.is-cutout .welcome-badge {
+    top: -6%;
+    left: 2%;
+}
+
+/* "Vanakkam! Welcome." card: bottom-left, under her hand */
+.welcome-host.is-cutout .welcome-note {
+    left: -4%;
+    bottom: 6%;
+}
+
+/* The scroll hint moves left, so it is not in front of her */
+.welcome-scroll {
+    left: var(--page-gutter);
+    transform: none;
+}
+
+/* Tablets and phones: she sits under the search panel, standing on the bottom edge */
+@media (max-width: 900px) {
+    .welcome-hero {
+        padding-bottom: 0;
+    }
+
+    .welcome-host.is-cutout {
+        position: relative;
+        grid-area: host;
+        right: auto;
+        justify-self: center;
+        width: min(92%, 460px);
+        max-width: none;
+        height: auto;
+        margin-bottom: calc(var(--sheet-overlap) * -1 + 6px);   /* her bottom edge hides behind the next section */
+    }
+
+    /* Small screens: the two small cards would cover her, so they are hidden
+       (the "Talk to our team" link and the home count are elsewhere on the page) */
+    .welcome-host.is-cutout .welcome-badge,
+    .welcome-host.is-cutout .welcome-note {
+        display: none;
+    }
+
+    .welcome-scroll {
+        display: none;   /* not needed: the property cards start right under her */
+    }
+}
+
+/* ---------- 22b. Nearby facilities ---------- */
+.facilities {
+    padding-top: clamp(44px, 5vw, 64px);
+    padding-bottom: clamp(44px, 5vw, 64px);
+    background-color: var(--paper);
+}
+
+.facilities-head {
+    margin-bottom: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+}
+
+.facilities-head .section-title {
+    margin: 10px 0 0;
+}
+
+/* "Show nearest places from [Adyar]" */
+.facilities-area {
+    display: grid;
+    gap: 6px;
+    color: var(--bronze);
+    font-family: var(--font-ui);
+    font-size: 12.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.facilities-area select {
+    min-width: 220px;
+    padding: 11px 14px;
+    border: 1px solid rgba(var(--gold-rgb), 0.55);
+    border-radius: var(--radius-small);
+    color: var(--ink);
+    background: var(--white);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.facility-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.facility-card {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(var(--gold-rgb), 0.4);
+    border-radius: var(--radius);
+    background: var(--white);
+    box-shadow: var(--shadow-soft);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.facility-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-card);
+}
+
+.facility-card img {
+    width: 100%;
+    height: auto;          /* lets the 3 / 2 shape win over height="533" in the HTML */
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+}
+
+.facility-body {
+    flex: 1;
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.facility-body h3 {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-ui);
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+}
+
+.facility-body h3 .icon {
+    width: 20px;
+    height: 20px;
+    color: var(--bronze);
+}
+
+.facility-caption {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.facility-link {
+    margin-top: auto;
+    padding-top: 6px;
+    color: var(--bronze);
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    font-weight: 800;
+}
+
+.facility-link:hover {
+    text-decoration: underline;
+}
+
+.facilities-note {
+    margin: 14px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* ---------- 22c. Approvals & registration ---------- */
+.approvals {
+    padding-top: clamp(44px, 5vw, 64px);
+    padding-bottom: clamp(44px, 5vw, 64px);
+    background-color: var(--paper-deep);
+}
+
+.approvals .section-title {
+    margin: 10px 0 22px;
+}
+
+.approvals-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: stretch;   /* the cards and the green steps card end on the same line */
+}
+
+/* The 6 documents: 2 columns of small cards */
+.approval-list {
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;    /* every row the same height: 6 cards = 3 even rows */
+    gap: 12px;
+    list-style: none;
+}
+
+.approval-list li {
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 12px;
+    border: 1px solid rgba(var(--gold-rgb), 0.4);
+    border-radius: var(--radius);
+    background: var(--white);
+}
+
+.approval-list .icon {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    color: var(--bronze);
+}
+
+.approval-list strong {
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.approval-list p {
+    margin: 4px 0 6px;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.approval-list a {
+    color: var(--bronze);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.approval-list a:hover {
+    text-decoration: underline;
+}
+
+.approval-note {
+    color: var(--muted);
+    font-size: 12.5px;
+    font-style: italic;
+}
+
+/* The 6 registration steps: a dark green card with numbered steps */
+.registration-steps {
+    display: flex;
+    flex-direction: column;
+    padding: 22px 24px;
+    border-radius: var(--radius);
+    color: var(--white);
+    background: linear-gradient(150deg, var(--palm), var(--forest-deep));
+}
+
+.registration-steps h3 {
+    margin: 0 0 14px;
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--white);
+}
+
+.registration-steps ol {
+    flex: 1;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    align-content: space-between;   /* the 6 steps spread evenly down the card */
+    gap: 12px;
+    list-style: none;
+}
+
+.registration-steps li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 12px;
+}
+
+.step-number {
+    grid-row: span 2;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border: 1px solid rgba(var(--light-gold-rgb), 0.6);
+    border-radius: 50%;
+    color: var(--light-gold);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.registration-steps strong {
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.registration-steps li p {
+    margin: 2px 0 0;
+    color: rgba(255, 255, 255, 0.78);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+/* ---------- 22d. Chat assistant: answer buttons (budget, type, location) ---------- */
+.chatbot-options .chatbot-option {
+    border-color: rgba(var(--gold-rgb), 0.7);
+    color: var(--palm);
+    background: var(--white);
+    font-weight: 800;
+}
+
+.chatbot-options .chatbot-option:hover {
+    color: var(--white);
+    background: var(--palm);
+}
+
+/* ---------- 22e. Responsive ---------- */
+@media (max-width: 1100px) {
+    .facility-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .approvals-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 640px) {
+    .approval-list {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .facilities-area,
+    .facilities-area select {
+        width: 100%;
+    }
+}
+
+@media (max-width: 420px) {
+    .facility-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+/* 22. Ends Here */
+
+
+/* =====================================================================
+   23. CHAT ASSISTANT: PREMIUM WHITE, BEIGE + GOLD LOOK
+   Only the chat window (JS/chatbot.js). Loaded last, so it wins over part 19.
+      23a. Header (soft beige, her face in the round avatar)
+      23b. Welcome card (her picture + greeting)
+   ★ The pictures are IMAGES/chat-assistant.webp (welcome card) and
+     IMAGES/chat-assistant-face.webp (header), set in JS/chatbot.js.
+   ===================================================================== */
+
+/* ---------- 23a. Header ---------- */
+.chatbot-header {
+    color: var(--ink);
+    background:
+        radial-gradient(circle at 100% 0%, rgba(var(--gold-rgb), 0.28), transparent 60%),
+        linear-gradient(135deg, #fffdf8 0%, #f4ead8 100%);
+    border-bottom: 1px solid rgba(var(--gold-rgb), 0.45);
+}
+
+.chatbot-title {
+    color: var(--palm);
+}
+
+.chatbot-status {
+    color: var(--muted);
+}
+
+.chatbot-header-button {
+    border-color: rgba(var(--gold-rgb), 0.6);
+    color: var(--palm);
+    background: rgba(255, 255, 255, 0.7);
+}
+
+.chatbot-header-button:hover {
+    color: #ffffff;
+    background: var(--palm);
+}
+
+/* Her face in the round avatar (a square face picture, so nothing is cut off) */
+.chatbot-avatar {
+    position: relative;
+    overflow: hidden;
+    width: 46px;
+    height: 46px;
+    border: 2px solid #d9b45a;
+    background: radial-gradient(circle at 50% 35%, #fffaf0, #efe2c8);
+    box-shadow: 0 4px 12px rgba(var(--palm-rgb), 0.15);
+}
+
+.chatbot-avatar img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* ---------- 23b. Welcome card ----------
+   [ greeting ] [ her picture ]  on a soft beige card with a thin gold border.
+   Her open hand points to the greeting. She stands on the bottom edge of the
+   card, so her face is never cut. */
+.chatbot-welcome-card {
+    position: relative;
+    overflow: hidden;
+    margin: 0 0 14px;
+    padding: 14px 0 0 16px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 156px;   /* ★ picture width */
+    align-items: end;
+    gap: 4px;
+    border: 1px solid rgba(var(--gold-rgb), 0.55);
+    border-radius: var(--radius);
+    background:
+        radial-gradient(circle at 80% 60%, rgba(var(--gold-rgb), 0.30), transparent 50%),
+        linear-gradient(160deg, #fffdf8 0%, #f6ecda 100%);
+    box-shadow: 0 10px 26px rgba(var(--palm-rgb), 0.08);
+    animation: chat-message-in 0.4s var(--ease-out) both;
+}
+
+/* thin gold line along the top of the card */
+.chatbot-welcome-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--gold-gradient);
+}
+
+.chatbot-welcome-photo {
+    display: block;
+    width: 156px;
+    height: auto;          /* keeps her natural proportions */
+    margin-right: -2px;
+    filter: drop-shadow(0 8px 14px rgba(var(--palm-rgb), 0.18));
+}
+
+.chatbot-welcome-text {
+    align-self: center;
+    padding-bottom: 14px;
+}
+
+.chatbot-welcome-text p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+}
+
+.chatbot-welcome-kicker {
+    margin-bottom: 4px !important;
+    color: var(--bronze) !important;
+    font-size: 12px !important;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.chatbot-welcome-title {
+    margin-bottom: 6px !important;
+    color: var(--palm) !important;
+    font-family: var(--font-display);
+    font-size: 18px !important;
+    font-weight: 700;
+    line-height: 1.25 !important;
+}
+
+/* Small screens: a slightly smaller picture */
+@media (max-width: 380px) {
+    .chatbot-welcome-card {
+        grid-template-columns: minmax(0, 1fr) 128px;
+    }
+
+    .chatbot-welcome-photo {
+        width: 128px;
+    }
+}
+/* 23. Ends Here */
+
+
+/* =====================================================================
+   24. HEADER LOGO (image)
+   The header shows one logo image: IMAGES/abi-estates-logo.webp
+   (the ABI ESTATES lockup from the banner, transparent background).
+   object-fit: contain = the whole logo is always shown, never stretched or cut.
+   ★ Change "height" to make the logo bigger or smaller.
+   ===================================================================== */
+.site-header .brand-logo {
+    display: block;
+    width: auto;
+    height: 56px;                     /* ★ logo height on big screens */
+    max-width: min(48vw, 230px);
+    object-fit: contain;
+    object-position: left center;
+    transition: height 0.4s;
+}
+
+/* After scrolling the header gets shorter, so the logo does too */
+.site-header.scrolled .brand-logo {
+    height: 48px;
+}
+
+/* Small laptops: the full menu is still shown, so the logo is a little smaller
+   to leave the menu enough room */
+@media (max-width: 1240px) {
+    .site-header .brand-logo {
+        height: 44px;
+    }
+}
+
+@media (max-width: 1140px) {
+    .site-header .brand-logo {
+        height: 36px;
+    }
+}
+
+/* Tablets and phones */
+@media (max-width: 760px) {
+    .site-header .brand-logo {
+        height: 44px;                 /* ★ logo height on phones */
+    }
+}
+/* 24. Ends Here */
+
+
+/* =====================================================================
+   25. RESPONSIVE FIXES (every page, 320px to 1920px)
+   Loaded last, so these rules win.
+      25a. Large screens: content stays centred and never stretches
+      25b. Header menu on small laptops (901px - 1180px): one line
+      25c. Phones: property and review sliders centred, arrows under the cards
+      25d. Small labels: never smaller than 12px
+   ===================================================================== */
+
+/* ---------- 25a. Large screens (1441px and wider) ----------
+   Backgrounds still fill the whole screen, but the content inside every
+   section stops at --content-max and stays centred (the same width as the
+   inner pages). ★ Change --content-max to make the content wider or narrower. */
+:root {
+    --content-max: 1232px;
+}
+
+@media (min-width: 1441px) {
+    .site-header,
+    .section-padding,
+    .welcome-hero,
+    .site-footer,
+    .page-footer {
+        --content-pad: max(var(--page-gutter), calc((100% - var(--content-max)) / 2));
+        padding-left: var(--content-pad);
+        padding-right: var(--content-pad);
+    }
+
+    /* "See our homes" lines up with the centred text */
+    .welcome-scroll {
+        left: var(--content-pad);
+    }
+
+    /* The welcoming lady follows the centred content (same sums as part 22a) */
+    .welcome-host.is-cutout {
+        right: calc(var(--content-pad) - var(--page-gutter));
+        width: calc((100% - 2 * var(--content-pad) - clamp(36px, 5vw, 90px)) * 0.4 + var(--page-gutter));
+    }
+}
+
+/* ---------- 25b. Header menu on small laptops ----------
+   Between 901px and 1180px the full menu is shown, so the links are a
+   little smaller and closer together, and never break onto two lines. */
+@media (min-width: 901px) and (max-width: 1180px) {
+    .nav-menu {
+        gap: clamp(12px, 1.5vw, 20px);
+    }
+
+    .nav-link {
+        font-size: 13.5px;
+        white-space: nowrap;
+    }
+
+    .nav-cta {
+        min-height: 42px;
+        padding-left: 14px;
+        gap: 10px;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        white-space: nowrap;
+    }
+
+    .nav-cta span {
+        width: 30px;
+        height: 30px;
+    }
+}
+
+/* Just above the phone menu (901px - 980px): a little tighter still */
+@media (min-width: 901px) and (max-width: 980px) {
+    .nav-menu {
+        gap: 10px;
+    }
+
+    .nav-link {
+        font-size: 13px;
+    }
+}
+
+/* ---------- 25c. Phones (760px and below): sliders ----------
+   One card fills the row and sits exactly in the middle.
+   The ← → arrows move under the cards, so they never cover the text. */
+@media (max-width: 760px) {
+    .carousel {
+        position: static;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+            "track track"
+            "prev  next";
+        gap: 10px 16px;
+    }
+
+    .carousel-track,
+    .carousel-track.property-grid {
+        grid-area: track;
+        padding-left: 0;
+        padding-right: 0;
+        scroll-snap-type: x mandatory;
+    }
+
+    .carousel-track > .property-card,
+    .carousel-track > .review-card {
+        flex-basis: 100%;              /* one whole card, centred */
+        scroll-snap-align: center;
+    }
+
+    .carousel-arrow,
+    .carousel-prev,
+    .carousel-next {
+        position: static;
+        width: 46px;
+        height: 46px;
+    }
+
+    .carousel-prev {
+        grid-area: prev;
+        justify-self: end;      /* the two arrows meet in the middle */
+    }
+
+    .carousel-next {
+        grid-area: next;
+        justify-self: start;
+    }
+
+    /* Counter and "View all properties" centred under the arrows */
+    .collection-controls {
+        justify-content: center;
+        text-align: center;
+    }
+
+    .sample-note {
+        text-align: center;
+    }
+}
+
+/* ---------- 25d. Small labels: at least 12px ---------- */
+.brand-name small,
+.city-guide-kicker span {
+    font-size: 12px;
+}
+/* 25. Ends Here */

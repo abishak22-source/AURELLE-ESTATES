@@ -1,0 +1,16 @@
+# Local environment files contain API keys and passwords.
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Installed dependencies and generated output.
+node_modules/
+**/node_modules/
+dist/
+build/
+
+# Local logs and operating system files.
+*.log
+.DS_Store
+Thumbs.db

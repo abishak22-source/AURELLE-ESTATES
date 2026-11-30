@@ -544,7 +544,7 @@ body[data-page="properties"] .page-property-card .property-price {
 
 body[data-page="properties"] .page-property-card .property-details span {
     color: var(--ink);
-    font-size: clamp(11px, 1.05vw, 13px);
+    font-size: clamp(12px, 1.05vw, 13px);
     font-weight: 600;
 }
 

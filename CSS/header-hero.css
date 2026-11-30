@@ -77,7 +77,7 @@
 .brand-name small {
     display: block; /* puts "ESTATES" on its own line */
     margin-top: 2px;
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.2em;
 }
 
@@ -125,7 +125,7 @@
 .nav-cta {
     padding: 13px 17px;
     border: 1px solid var(--gold);
-    border-radius: 10px;
+    border-radius: 6px;
     color: #1f3229;
     background: linear-gradient(120deg, #f0cf8b, #d4a451 55%, #f0cf8b);
     background-size: 180% 100%;
@@ -373,7 +373,7 @@
     width: min(440px, calc(100vw - 2 * var(--page-gutter)));
     padding: 26px 30px 22px;
     border: 1px solid rgba(var(--light-gold-rgb), 0.82);
-    border-radius: 12px;
+    border-radius: 6px;
     color: var(--white);
     background: linear-gradient(145deg, rgba(var(--palm-rgb), 0.97), rgba(20, 34, 28, 0.97));
     box-shadow: 0 28px 70px rgba(8, 18, 14, 0.4), inset 0 0 0 6px rgba(255, 255, 255, 0.035);
@@ -397,7 +397,7 @@
     left: 10%;
     width: 38%;
     height: 2px;
-    border-radius: 99px;
+    border-radius: 6px;
     background: linear-gradient(90deg, transparent, var(--light-gold), transparent);
     animation: enquiry-accent-sweep 4.8s ease-in-out infinite;
     pointer-events: none;
@@ -411,7 +411,7 @@
     align-items: center;
     margin-bottom: 8px;
     color: var(--light-gold);
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.16em;
 }
@@ -427,7 +427,7 @@
     display: block;
     margin: 8px 0 4px;
     color: rgba(var(--white-rgb), 0.82);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -534,7 +534,7 @@
 .hero-enquiry > p {
     margin: 8px 0 0;
     color: rgba(var(--white-rgb), 0.72);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
 }
 
@@ -542,7 +542,7 @@
     min-height: 16px;
     margin: 8px 0 0;
     color: var(--light-gold) !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
 }
 
 /* Only the active text panel is shown. The others are hidden and
@@ -623,7 +623,7 @@
     z-index: 3;
     writing-mode: vertical-rl; /* text runs from top to bottom */
     color: rgba(255, 255, 255, 0.65);
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0.1em;
 }
 
@@ -670,7 +670,7 @@
 
 /* The pause / play symbol is a bit smaller than the arrows */
 #hero-pause {
-    font-size: 11px;
+    font-size: 12px;
 }
 
 /* Small dots: one for each slide */
@@ -686,7 +686,7 @@
     height: 7px;
     padding: 0;
     border: 0;
-    border-radius: 99px;
+    border-radius: 6px;
     background: rgba(255, 248, 235, 0.5);
     cursor: pointer;
     transition: width 0.35s, background 0.35s;
