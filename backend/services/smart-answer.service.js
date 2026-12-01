@@ -187,8 +187,8 @@ function areaLabel(code) {
     return AREA_LABELS[code] || code.replace(/-/g, " ");
 }
 
-// Names customers use for each area (more are added from the homes' addresses below)
-const AREA_ALIASES = [
+// Names customers use for each area (more are added from the homes' addresses in rebuild())
+const BASE_AREA_ALIASES = [
     ["omr", "omr"], ["old mahabalipuram road", "omr"], ["rajiv gandhi salai", "omr"], ["it corridor", "omr"],
     ["ecr", "ecr"], ["east coast road", "ecr"],
     ["besant nagar", "besant-nagar"], ["besantnagar", "besant-nagar"], ["elliots beach", "besant-nagar"],
@@ -196,14 +196,7 @@ const AREA_ALIASES = [
     ["nungambakkam", "nungambakkam"], ["nungambakam", "nungambakkam"], ["kotturpuram", "kotturpuram"],
     ["alwarpet", "alwarpet"], ["kilpauk", "kilpauk"]
 ];
-// Every street or locality in the data points to its area ("sholinganallur, omr" -> omr)
-propertyListings.forEach(function (home) {
-    const place = home.location.split(",")[0].toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
-    if (place.length >= 5 && !AREA_ALIASES.some(function (pair) { return pair[0] === place; })) {
-        AREA_ALIASES.push([place, home.area]);
-    }
-});
-AREA_ALIASES.sort(function (a, b) { return b[0].length - a[0].length; });   // longest names first
+const AREA_ALIASES = [];   // filled by rebuild(): the list above + every place in the homes
 
 // Chennai places and other cities where we have NO homes (so we can say so clearly)
 const OTHER_PLACES = ["velachery", "tambaram", "anna nagar", "t nagar", "tnagar", "porur", "guindy",
@@ -240,11 +233,7 @@ const AMENITIES = [
 ];
 
 // Home names, so "tell me about the banyan house" finds that home
-const HOME_NAMES = propertyListings.map(function (home) {
-    return { name: home.name.toLowerCase().replace(/^the\s+/, ""), slug: home.slug };
-}).filter(function (item) {
-    return item.name.length >= 6;
-}).sort(function (a, b) { return b.name.length - a.name.length; });
+const HOME_NAMES = [];   // filled by rebuild()
 
 function has(text, pattern) {
     return pattern.test(text);
@@ -567,25 +556,9 @@ function tokens(normalisedText) {
     return list;
 }
 
-// Prepare the FAQ once: words of every question, and how rare each word is
-const FAQ_ENTRIES = faq.map(function (entry) {
-    return {
-        entry: entry,
-        questions: entry.questions.map(function (question) {
-            return tokens(normalise(question, false));
-        })
-    };
-});
+// The FAQ index: words of every question, and how rare each word is (filled by rebuild())
+const FAQ_ENTRIES = [];
 const WORD_COUNT = {};
-FAQ_ENTRIES.forEach(function (item) {
-    const seen = {};
-    item.questions.forEach(function (list) {
-        list.forEach(function (token) { seen[token] = true; });
-    });
-    Object.keys(seen).forEach(function (token) {
-        WORD_COUNT[token] = (WORD_COUNT[token] || 0) + 1;
-    });
-});
 // A rare word ("patta") counts more than a common one ("home")
 function weight(token) {
     if (!WORD_COUNT[token]) {
@@ -602,16 +575,8 @@ function addToVocabulary(text) {
         }
     });
 }
-faq.forEach(function (entry) {
-    entry.questions.forEach(function (question) { addToVocabulary(normalise(question, false)); });
-});
-Object.keys(CONCEPT_OF).forEach(addToVocabulary);
-Object.keys(WORD_MAP).forEach(function (word) { addToVocabulary(WORD_MAP[word]); });
-AREA_ALIASES.forEach(function (pair) { addToVocabulary(pair[0]); });
-OTHER_PLACES.forEach(addToVocabulary);
-AMENITIES.forEach(function (amenity) { amenity.words.forEach(addToVocabulary); });
-HOME_NAMES.forEach(function (item) { addToVocabulary(item.name); });
-addToVocabulary("bhk budget lakh crore under below above between within villa villas plot plots penthouse independent " +
+// Extra words the spelling fixer should know (added in rebuild())
+const EXTRA_WORDS = ("bhk budget lakh crore under below above between within villa villas plot plots penthouse independent " +
     "ready construction possession chennai madras available show want buy flat flats apartment apartments home homes house " +
     "houses property properties price prices near around immediately month months year visit site thanks hello bye goodbye " +
     "weather cricket movie news politics recipe song joke");
@@ -650,23 +615,9 @@ const FAQ_GOOD_MATCH = 0.5;     // ★ change this value (0 to 1) to make FAQ ma
 
 // Real facts for the {placeholders} in the FAQ answers
 const site = knowledge.siteConfig;
-const numbers = properties.overview();
-const AREA_LIST = properties.AREAS.map(areaLabel);
-const FACTS = {
-    brand: site.brand,
-    email: site.email,
-    address: site.addressLines.join(", "),
-    hours: site.hours,
-    closed: site.hoursClosed,
-    phoneLine: "",
-    areaList: AREA_LIST.slice(0, -1).join(", ") + " and " + AREA_LIST[AREA_LIST.length - 1],
-    total: String(numbers.total),
-    cheapest: numbers.cheapest.price,
-    dearest: numbers.dearest.price
-};
-if (site.phone && site.phone.indexOf("0000 0000") === -1) {
-    FACTS.phoneLine = ", call " + site.phone;     // only once a real phone number is in site-config.js
-}
+let numbers = properties.overview();
+const AREA_LIST = [];
+const FACTS = {};   // filled by rebuild()
 function fill(text) {
     return text.replace(/\{(\w+)\}/g, function (all, key) {
         if (FACTS[key] !== undefined) {
@@ -675,6 +626,96 @@ function fill(text) {
         return all;
     });
 }
+
+
+/* ---------- 4b. REBUILD ----------
+   The lists above are made from the homes, the FAQ and the site settings.
+   content-store.service.js calls rebuild() after every change in the
+   admin panel, so the assistant always answers from the latest data. */
+function rebuild() {
+    // Areas: the hand-written names + every street or locality in the homes
+    AREA_ALIASES.splice(0, AREA_ALIASES.length);
+    BASE_AREA_ALIASES.forEach(function (pair) { AREA_ALIASES.push(pair); });
+    propertyListings.forEach(function (home) {
+        const place = String(home.location || "").split(",")[0].toLowerCase().replace(/[^a-z0-9\s]/g, "").trim();
+        if (place.length >= 5 && home.area && !AREA_ALIASES.some(function (pair) { return pair[0] === place; })) {
+            AREA_ALIASES.push([place, home.area]);
+        }
+        // A new area added in the admin panel gets its label from the home's location
+        if (home.area && !AREA_LABELS[home.area]) {
+            AREA_LABELS[home.area] = String(home.location || home.area).split(",").pop().trim();
+        }
+    });
+    AREA_ALIASES.sort(function (a, b) { return b[0].length - a[0].length; });   // longest names first
+
+    // Home names, so "tell me about the banyan house" finds that home
+    HOME_NAMES.splice(0, HOME_NAMES.length);
+    propertyListings.forEach(function (home) {
+        const name = String(home.name || "").toLowerCase().replace(/^the\s+/, "");
+        if (name.length >= 6) {
+            HOME_NAMES.push({ name: name, slug: home.slug });
+        }
+    });
+    HOME_NAMES.sort(function (a, b) { return b.name.length - a.name.length; });
+
+    // FAQ index
+    FAQ_ENTRIES.splice(0, FAQ_ENTRIES.length);
+    Object.keys(WORD_COUNT).forEach(function (key) { delete WORD_COUNT[key]; });
+    faq.forEach(function (entry) {
+        FAQ_ENTRIES.push({
+            entry: entry,
+            questions: (entry.questions || []).map(function (question) {
+                return tokens(normalise(question, false));
+            })
+        });
+    });
+    FAQ_ENTRIES.forEach(function (item) {
+        const seen = {};
+        item.questions.forEach(function (list) {
+            list.forEach(function (token) { seen[token] = true; });
+        });
+        Object.keys(seen).forEach(function (token) {
+            WORD_COUNT[token] = (WORD_COUNT[token] || 0) + 1;
+        });
+    });
+
+    // Known words for the spelling fixer
+    Object.keys(VOCABULARY).forEach(function (key) { delete VOCABULARY[key]; });
+    faq.forEach(function (entry) {
+        (entry.questions || []).forEach(function (question) { addToVocabulary(normalise(question, false)); });
+    });
+    Object.keys(CONCEPT_OF).forEach(addToVocabulary);
+    Object.keys(WORD_MAP).forEach(function (word) { addToVocabulary(WORD_MAP[word]); });
+    AREA_ALIASES.forEach(function (pair) { addToVocabulary(pair[0]); });
+    OTHER_PLACES.forEach(addToVocabulary);
+    AMENITIES.forEach(function (amenity) { amenity.words.forEach(addToVocabulary); });
+    HOME_NAMES.forEach(function (item) { addToVocabulary(item.name); });
+    addToVocabulary(EXTRA_WORDS);
+
+    // Real facts for the {placeholders} in the FAQ answers
+    numbers = properties.overview();
+    AREA_LIST.splice(0, AREA_LIST.length);
+    properties.AREAS.forEach(function (code) { AREA_LIST.push(areaLabel(code)); });
+    Object.keys(FACTS).forEach(function (key) { delete FACTS[key]; });
+    FACTS.brand = site.brand;
+    FACTS.email = site.email;
+    FACTS.address = (site.addressLines || []).join(", ");
+    FACTS.hours = site.hours;
+    FACTS.closed = site.hoursClosed;
+    FACTS.phoneLine = "";
+    if (AREA_LIST.length > 1) {
+        FACTS.areaList = AREA_LIST.slice(0, -1).join(", ") + " and " + AREA_LIST[AREA_LIST.length - 1];
+    } else {
+        FACTS.areaList = AREA_LIST.join("");
+    }
+    FACTS.total = String(numbers.total);
+    FACTS.cheapest = numbers.cheapest ? numbers.cheapest.price : "";
+    FACTS.dearest = numbers.dearest ? numbers.dearest.price : "";
+    if (site.phone && site.phone.indexOf("0000 0000") === -1) {
+        FACTS.phoneLine = ", call " + site.phone;     // only once a real phone number is set
+    }
+}
+rebuild();
 
 
 /* ---------- 5. ANSWERS ---------- */
@@ -976,7 +1017,11 @@ function cleanHistory(rawMessages) {
     const list = [];
     (rawMessages || []).slice(-20).forEach(function (message) {
         if (message && (message.role === "user" || message.role === "assistant")) {
-            list.push({ role: message.role, content: String(message.content || "").slice(0, 2000) });
+            let slugs = [];
+            if (Array.isArray(message.slugs)) {
+                slugs = message.slugs.slice(0, 6).map(String);
+            }
+            list.push({ role: message.role, content: String(message.content || "").slice(0, 2000), slugs: slugs });
         }
     });
     return list;
@@ -1038,10 +1083,257 @@ function answerToFollowUp(asked, text, prefs, found) {
     return false;
 }
 
+/* ---------- 4c. THE PROPERTY IN FOCUS + FOLLOW-UP QUESTIONS ----------
+   "What is its price?", "Is parking available there?", "Tell me about the
+   second one": the customer means a home from earlier in the chat.
+   - The chat window sends, with every earlier answer, the homes it showed
+     (slugs). The home in focus is: the one named now, "the first/second/
+     last one" of the homes just shown, the only home just shown, or the
+     home the customer named before.
+   - Every answer comes from that home's real data: price, location,
+     highlights (amenities), specifications from the admin panel, nearby
+     landmark names. Anything not listed is never guessed: the customer is
+     told our consultant will confirm it, and the question is saved as
+     "unanswered" for the admin panel. */
+const FIELDS = [
+    { key: "visit", pattern: /\b(visit|site visit|see it|see the (home|property|flat|villa|place)|viewing|come and see|tomorrow|this weekend)\b/ },
+    { key: "price", pattern: /\b(price|prices|cost|costs|rate|how much|amount|value|budget of)\b/ },
+    { key: "parking", pattern: /\b(parking|car park|car parking|park my car|garage)\b/ },
+    { key: "floor", pattern: /\b(floor|floors|storey|storeys|which level)\b/ },
+    { key: "location", pattern: /\b(where|location|located|address|locality|landmark|landmarks|nearby|near by|surroundings|neighbourhood|neighborhood)\b/ },
+    { key: "amenities", pattern: /\b(amenities|amenity|facilities|facility|features|highlights)\b/ },
+    { key: "status", pattern: /\b(ready|possession|handover|under construction|completed|completion|move in)\b/ },
+    { key: "size", pattern: /\b(size|sq ft|sqft|square feet|square foot|built up|builtup|carpet|plot area|how big)\b/ },
+    { key: "rooms", pattern: /\b(bedroom|bedrooms|bathroom|bathrooms|toilet|toilets|rooms)\b/ },
+    { key: "details", pattern: /\b(tell me (more )?about|more details|details|more info|information|describe|about this|about that|about it)\b/ }
+];
+const REFERENCE = /\b(it|its|this|that|these|those|the property|the home|the house|the flat|the villa|the project|same|there|this one|that one)\b/;
+const OTHER_HOMES = /\b(other|another|more|else|different)\b/;
+
+function fieldIn(text) {
+    const field = FIELDS.find(function (item) { return item.pattern.test(text); });
+    return field ? field.key : "";
+}
+
+// "the second one" -> 1, "the last one" -> -1, nothing -> null
+function ordinalIn(text) {
+    const words = [["first", 0], ["1st", 0], ["second", 1], ["2nd", 1], ["third", 2], ["3rd", 2], ["fourth", 3], ["4th", 3], ["last", -1]];
+    for (const pair of words) {
+        if (new RegExp("\\b" + pair[0] + "( one| home| property| flat| villa| option)?\\b").test(text)) {
+            return pair[1];
+        }
+    }
+    return null;
+}
+
+// The homes in the most recent answer that showed homes
+function lastShownHomes(history) {
+    for (let i = history.length - 1; i >= 0; i--) {
+        const message = history[i];
+        if (message.role === "assistant" && message.slugs && message.slugs.length > 0) {
+            return message.slugs.map(properties.findBySlug).filter(function (home) { return home !== null; });
+        }
+    }
+    return [];
+}
+
+// Every home shown in this chat (so "other properties" can skip them)
+function allShownSlugs(history) {
+    const slugs = [];
+    history.forEach(function (message) {
+        (message.slugs || []).forEach(function (slug) {
+            if (slugs.indexOf(slug) === -1) slugs.push(slug);
+        });
+    });
+    return slugs;
+}
+
+function findHomeByName(name) {
+    if (!name) return null;
+    return propertyListings.find(function (home) { return home.name === name; }) || null;
+}
+
+// { single: the home in focus or null, list: the homes just shown }
+function homeInFocus(text, history, prefs) {
+    const shown = lastShownHomes(history);
+    const ordinal = ordinalIn(text);
+    if (ordinal !== null && shown.length > 0) {
+        const index = ordinal === -1 ? shown.length - 1 : Math.min(ordinal, shown.length - 1);
+        return { single: shown[index], list: shown };
+    }
+    if (shown.length === 1) {
+        return { single: shown[0], list: shown };
+    }
+    const named = findHomeByName(prefs.interest);
+    if (named && (shown.length === 0 || REFERENCE.test(text))) {
+        return { single: named, list: shown };
+    }
+    return { single: null, list: shown };
+}
+
+// Highlights + specifications that match a word ("park" -> ["Covered car parking"])
+function featuresMatching(home, pattern) {
+    const found = [];
+    (home.highlights || []).forEach(function (item) {
+        if (pattern.test(item.toLowerCase())) found.push(item);
+    });
+    (home.specifications || []).forEach(function (spec) {
+        if (pattern.test((spec.label + " " + spec.value).toLowerCase())) found.push(spec.label + ": " + spec.value);
+    });
+    return found;
+}
+
+function statusText(home) {
+    let text = home.status.toLowerCase();
+    if (home.status === "Ready to move") text = "ready to move in";
+    if (home.possession) text += " (possession " + home.possession + ")";
+    return text;
+}
+
+function followUpChips(field) {
+    const chips = [["location", "Where is it located?"], ["price", "What is the price?"], ["parking", "Is car parking available?"],
+        ["status", "Is it ready to move?"], ["amenities", "What amenities are there?"], ["visit", "Can I book a site visit?"]];
+    return chips.filter(function (chip) { return chip[0] !== field; }).slice(0, 4).map(function (chip) { return chip[1]; });
+}
+
+// One field of one home, from its real data
+function fieldAnswer(home, field, text, showCard) {
+    const extra = { formProperty: home.name, noFollowUp: true, suggestions: followUpChips(field), focusSlug: home.slug };
+    if (showCard) extra.slugs = [home.slug];
+    const notListed = function (what) {
+        return reply("I don't have " + what + " for " + home.name + " on our website yet, and I don't want to guess. Our property consultant will confirm it for you - just fill in the short form below.",
+            Object.assign(extra, { form: "enquiry", unanswered: "missing_detail" }));
+    };
+
+    if (field === "price") {
+        let answerText = home.name + " (" + home.location + ") is priced at " + home.price + ".";
+        const offer = knowledge.getActiveOffer();
+        if (offer && offer.propertySlug === home.slug) {
+            answerText += " Flash offer: now " + offer.offerPrice + " (save " + offer.saving + ") until " + offer.endsOn + ".";
+        }
+        if (home.status === "Sold out") answerText += " Please note it is sold out.";
+        answerText += " Payment plans and other charges are shared by our consultant.";
+        return reply(answerText, extra);
+    }
+    if (field === "location") {
+        let answerText = home.name + " is in " + home.location + ", Chennai.";
+        const nearby = properties.nearbyFor(home);
+        const lines = [];
+        ["Rail", "Hospitals", "Schools", "Parks", "IT parks", "Shopping"].forEach(function (type) {
+            if (nearby[type] && lines.length < 4) lines.push("- " + type + ": " + nearby[type].slice(0, 2).join(", "));
+        });
+        if (lines.length > 0) {
+            answerText += " Well-known places in this area:\n" + lines.join("\n") + "\n(These are landmarks in the neighbourhood, not distances from the home - the property page shows real distances on Google Maps.)";
+        }
+        return reply(answerText, extra);
+    }
+    if (field === "parking") {
+        const parking = featuresMatching(home, /park/);
+        if (parking.length === 0) return notListed("the car parking details");
+        return reply("Yes - " + home.name + " lists: " + parking.join(", ") + ".", extra);
+    }
+    if (field === "floor") {
+        const floor = featuresMatching(home, /floor|storey|level/);
+        if (floor.length === 0) return notListed("the floor details");
+        return reply(home.name + ": " + floor.join(", ") + ".", extra);
+    }
+    if (field === "amenities") {
+        const list = (home.highlights || []).concat((home.specifications || []).map(function (spec) { return spec.label + ": " + spec.value; }));
+        if (list.length === 0) return notListed("the amenities");
+        return reply(home.name + " offers:\n- " + list.join("\n- ") + "\nAnything not listed here can be confirmed by our consultant.", extra);
+    }
+    if (field === "status") {
+        return reply(home.name + " is " + statusText(home) + ".", extra);
+    }
+    if (field === "size") {
+        if (home.type === "plot") return reply(home.name + " is a residential plot of " + home.size + ".", extra);
+        return reply(home.name + " has " + home.size + " of built-up area, with " + home.bedrooms + " bedrooms and " + home.bathrooms + " bathrooms.", extra);
+    }
+    if (field === "rooms") {
+        if (home.type === "plot") return reply(home.name + " is a plot of land, so it has no bedrooms yet.", extra);
+        return reply(home.name + " is a " + home.bedrooms + " BHK: " + home.bedrooms + " bedrooms and " + home.bathrooms + " bathrooms, " + home.size + ".", extra);
+    }
+    if (field === "visit") {
+        let when = "your preferred date";
+        if (/\btomorrow\b/.test(text)) when = "tomorrow's date";
+        return reply("Of course! You can visit " + home.name + " in " + home.location + ". Please fill in the short form below with " + when +
+            ", and our team will call you to confirm a time.", Object.assign(extra, { form: "site_visit", siteVisit: true }));
+    }
+    // details
+    const answer = homeDetailsAnswer(home);
+    answer.focusSlug = home.slug;
+    answer.noFollowUp = true;
+    answer.suggestions = followUpChips("details");
+    return answer;
+}
+
+// One field for each of the homes just shown ("What are their prices?")
+function listFieldAnswer(homes, field) {
+    const lines = homes.map(function (home) {
+        if (field === "price") return "- " + home.name + ": " + home.price;
+        if (field === "location") return "- " + home.name + ": " + home.location;
+        if (field === "status") return "- " + home.name + ": " + statusText(home);
+        if (field === "size") return "- " + home.name + ": " + home.size;
+        if (field === "rooms") return "- " + home.name + ": " + (home.type === "plot" ? "plot" : home.bedrooms + " BHK, " + home.bathrooms + " bathrooms");
+        const pattern = field === "parking" ? /park/ : field === "floor" ? /floor|storey|level/ : /./;
+        const found = featuresMatching(home, pattern);
+        return "- " + home.name + ": " + (found.length ? found.slice(0, 4).join(", ") : "not listed (our consultant will confirm)");
+    });
+    return reply("For the homes I just showed:\n" + lines.join("\n") + "\nAsk me about any one of them for more details.",
+        { noFollowUp: true, suggestions: ["Tell me about the first one", "Can I book a site visit?"] });
+}
+
+// "What other properties are available?" - homes not shown yet
+function otherHomesAnswer(prefs, history) {
+    const shown = allShownSlugs(history);
+    const filters = filtersFrom(prefs);
+    const result = properties.search(Object.assign({}, filters, { limit: 1000, noLimit: true }));
+    const fresh = result.homes.filter(function (home) { return shown.indexOf(home.slug) === -1; });
+    if (fresh.length === 0) {
+        return reply("Those are all the homes that match what you're looking for right now. Would you like me to widen the search, for example another area or budget?",
+            { suggestions: ["Show all homes", "Homes in OMR", "Homes under ₹1 Cr"] });
+    }
+    let what = "homes";
+    if (Object.keys(filters).length > 0) what = describe(filters);
+    return reply("Here are other " + what + " you haven't seen yet (" + fresh.length + " more in total):", { slugs: fresh.slice(0, 3).map(function (home) { return home.slug; }), total: fresh.length });
+}
+
+// Rebuilds what the customer wants from the earlier messages of this chat
+function prefsFromHistory(history) {
+    const prefs = cleanPrefs({});
+    let lastAssistant = "";
+    history.forEach(function (message) {
+        if (message.role === "assistant") {
+            lastAssistant = message.content;
+            return;
+        }
+        // Skip the answers to "your full name?" / "your mobile number?" (never read as a budget)
+        const aboutHomes = DOMAIN.test(normalise(message.content, true));
+        if ((/full name|mobile number|phone number/i.test(lastAssistant) && !aboutHomes) || /^\+?[\d\s-]{8,}$/.test(message.content.trim())) {
+            return;
+        }
+        const text = normalise(message.content, true);
+        const found = understand(text);
+        if (REFERENCE.test(text) && fieldIn(text) === "status") {
+            found.status = "";
+        }
+        answerToFollowUp(lastQuestionAsked(lastAssistant), text, prefs, found);
+        updatePrefs(prefs, found);
+        const timeline = findTimeline(text, true);
+        if (timeline !== "") prefs.timeline = timeline;
+    });
+    return prefs;
+}
+
+
 // Picks the right answer for the customer's latest message
 function chooseAnswer(question, history, prefs, name) {
     const text = normalise(question, true);
     const found = understand(text);
+    // "Is it / this property ready to move?" asks about a home: it must not become a search filter
+    if (REFERENCE.test(text) && fieldIn(text) === "status") {
+        found.status = "";
+    }
     const lastAssistant = history.filter(function (m) { return m.role === "assistant"; }).map(function (m) { return m.content; }).pop() || "";
     const hello = name ? ", " + name : "";
 
@@ -1085,9 +1377,37 @@ function chooseAnswer(question, history, prefs, name) {
         return searchAnswer(filtersFrom(prefs), "Thanks! Based on what you've told me, ");
     }
 
-    // 4. A question about one named home
+    // 4. A question about one named home ("What is the price of The Banyan House?")
+    const field = fieldIn(text);
+    const focus = homeInFocus(text, history, prefs);
     if (found.home) {
-        return homeDetailsAnswer(found.home);
+        const alreadyShown = focus.list.length === 1 && focus.list[0].slug === found.home.slug;
+        return fieldAnswer(found.home, field || "details", text, !alreadyShown);
+    }
+
+    // 4b. A follow-up about the home in focus ("What is its price?", "Tell me about the second one")
+    // ("Is it ready to move?" also looks like a status search, so a status-only question about a home in focus counts too)
+    const onlyStatus = found.status !== "" && found.bedrooms === null && found.type === "" && found.area === "" &&
+        found.minLakh === null && found.maxLakh === null;
+    const statusFollowUp = onlyStatus && field === "status" && focus.single && (REFERENCE.test(text) || focus.list.length === 1);
+    if (field && (!hasFilters(found) || statusFollowUp) && !found.otherPlace) {
+        if (focus.single) {
+            const alreadyShown = focus.list.length === 1 && focus.list[0].slug === focus.single.slug;
+            prefs.interest = focus.single.name;
+            if (field === "visit") prefs.siteVisit = "Yes";
+            return fieldAnswer(focus.single, field, text, !alreadyShown);
+        }
+        if (focus.list.length > 1 && field !== "visit" && field !== "details") {
+            return listFieldAnswer(focus.list, field);
+        }
+        if (field === "location" && !REFERENCE.test(text)) {
+            return locationsAnswer("");
+        }
+        if (REFERENCE.test(text) && field !== "visit") {
+            const answer = overviewAnswer(prefs, name);
+            answer.text = "Which home would you like to know about? Here are a few of our homes - tap one, or tell me its name.";
+            return answer;
+        }
     }
 
     const best = matchFaq(text);
@@ -1107,6 +1427,10 @@ function chooseAnswer(question, history, prefs, name) {
     // 7. An amenity ("Is parking available?")
     if (found.amenity) {
         return amenityAnswer(found.amenity, prefs);
+    }
+    // 7b. "What other properties are available?" (skips the homes already shown)
+    if (OTHER_HOMES.test(text) && has(text, /\b(home|homes|house|houses|property|properties|flat|flats|option|options|project|projects|villas?|apartments?)\b/)) {
+        return otherHomesAnswer(prefs, history);
     }
     // 8. A property search ("2 BHK in OMR under 60 lakhs")
     if (hasFilters(found)) {
@@ -1134,18 +1458,35 @@ function chooseAnswer(question, history, prefs, name) {
     if (has(text, /\b(home|homes|house|houses|property|properties|flat|flats)\b/) && has(text, /\b(want|buy|need|looking|show|available|have|suggest|recommend|options)\b/)) {
         return overviewAnswer(prefs, name);
     }
+    // 10b. Clearly not about homes (sport, films, news...): guide back politely
+    if (OFF_TOPIC.test(text) && !DOMAIN.test(text)) {
+        return offTopicAnswer(text);
+    }
     // 11. About homes, but not something we know: say so honestly and offer a callback
     if (DOMAIN.test(text) || (best && best.score >= 0.3)) {
         return reply("That's a good question, but I don't have that specific detail on our website, and I don't want to guess. " +
             "I can pass your question to our property consultant, who will call you back with the answer. Just fill in the short form below. " +
-            "Meanwhile, I can show you homes by area, budget or BHK.", { form: "enquiry", formProperty: prefs.interest, noFollowUp: true });
+            "Meanwhile, I can show you homes by area, budget or BHK.", { form: "enquiry", formProperty: prefs.interest, noFollowUp: true, unanswered: "unknown" });
     }
-    // 12. Not about homes at all (weather, cricket...)
+    // 12. Not about homes at all
+    return offTopicAnswer(text);
+}
+
+// Topics that are clearly not about homes
+const OFF_TOPIC = /\b(cricket|match|ipl|football|movie|movies|film|cinema|actor|song|songs|music|news|politics|election|weather|recipe|cook|joke|jokes|game|games|stock|stocks|shares|bitcoin|crypto|horoscope|homework)\b/;
+
+function offTopicAnswer(text) {
     let topic = "";
     if (has(text, /\bweather|rain|temperature\b/)) topic = " I don't have live weather information.";
-    return reply("I'm sorry, I can only help with ABI Estates' homes and home buying." + topic +
-        " Can I help you find a home in Chennai? Tell me the area, budget or BHK you have in mind.",
-        { suggestions: ["What properties are available?", "Homes under ₹60 L", "Tell me about your company."], noFollowUp: true });
+    // The admin panel (Chatbot > Settings > Fallback message) can change this reply
+    const custom = require("./content-store.service.js").getChatbotSettings().fallbackMessage;
+    let fallbackText = "I'm sorry, I can only help with ABI Estates' homes and home buying." + topic +
+        " Can I help you find a home in Chennai? Tell me the area, budget or BHK you have in mind.";
+    if (custom) {
+        fallbackText = custom;
+    }
+    return reply(fallbackText,
+        { suggestions: ["What properties are available?", "Homes under ₹60 L", "Tell me about your company."], noFollowUp: true, unanswered: "off_topic" });
 }
 
 /* answer(messages, customer)
@@ -1159,7 +1500,13 @@ function answer(rawMessages, customer) {
         question = history.pop().content;
     }
     const info = customer || {};
-    const prefs = cleanPrefs(info.prefs);
+    // The browser may send the remembered needs; otherwise they are read from the chat itself
+    let prefs = null;
+    if (info.prefs) {
+        prefs = cleanPrefs(info.prefs);
+    } else {
+        prefs = prefsFromHistory(history);
+    }
     const name = cleanName(info.name);
 
     const result = chooseAnswer(question, history, prefs, name);
@@ -1188,8 +1535,24 @@ function answer(rawMessages, customer) {
         enquiryProperty: result.formProperty || "",
         enquiryType: formType,
         details: detailsFor(prefs),
-        source: "smart"
+        source: "smart",
+        // For the admin panel: questions it could not answer, and the homes the visitor is interested in
+        unanswered: result.unanswered || "",
+        interestSlugs: interestSlugs(result),
+        siteVisitRequested: result.form === "site_visit" || result.siteVisit === true
     };
+}
+
+// The homes this answer is about (saved on the conversation as "interested in")
+function interestSlugs(result) {
+    if (result.focusSlug) return [result.focusSlug];
+    if (result.slugs.length === 1) return result.slugs.slice();
+    return [];
+}
+
+// The customer's needs from the whole chat (used for AI answers, to save on the conversation)
+function detailsFromHistory(rawMessages) {
+    return detailsFor(prefsFromHistory(cleanHistory(rawMessages)));
 }
 
 // The customer's needs from one message (used with the AI answer too)
@@ -1219,7 +1582,9 @@ function faqText() {
 }
 
 module.exports = {
+    rebuild: rebuild,
     answer: answer,
+    detailsFromHistory: detailsFromHistory,
     detailsFromMessage: detailsFromMessage,
     cleanPrefs: cleanPrefs,
     faqText: faqText,

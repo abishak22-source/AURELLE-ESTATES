@@ -178,6 +178,35 @@ async function listConversations(options) {
     if (options.customerId) {
         query = query.eq("customer_id", options.customerId);
     }
+    // Dates (admin panel filter): year-month-day
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(options.from || ""))) {
+        query = query.gte("started_at", options.from + "T00:00:00");
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(options.to || ""))) {
+        query = query.lte("started_at", options.to + "T23:59:59");
+    }
+    // Search: the visitor's name, phone, area or budget, OR any message text
+    if (options.search) {
+        const term = String(options.search).replace(/[%,()*\\:"']/g, " ").trim().slice(0, 80);
+        if (term) {
+            const inMessages = await db.from("chat_messages").select("conversation_id").ilike("content", "%" + term + "%").limit(300);
+            if (inMessages.error) {
+                throw failed("search the messages", inMessages.error);
+            }
+            const ids = [];
+            inMessages.data.forEach(function (row) {
+                if (ids.indexOf(row.conversation_id) === -1) {
+                    ids.push(row.conversation_id);
+                }
+            });
+            let filter = "customer_name.ilike.%" + term + "%,customer_phone.ilike.%" + term + "%,location.ilike.%" + term +
+                "%,budget.ilike.%" + term + "%,property_type.ilike.%" + term + "%";
+            if (ids.length > 0) {
+                filter += ",conversation_id.in.(" + ids.join(",") + ")";
+            }
+            query = query.or(filter);
+        }
+    }
     const result = await query;
     if (result.error) {
         throw failed("list the conversations", result.error);

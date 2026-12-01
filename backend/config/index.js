@@ -83,7 +83,20 @@ const config = {
     // Admin API (/api/admin/...): read customers and chat history for a dashboard.
     // Off until ADMIN_API_KEY is set in backend/.env (at least 24 characters).
     admin: {
-        apiKey: process.env.ADMIN_API_KEY || ""
+        apiKey: process.env.ADMIN_API_KEY || "",
+        // Admin panel login (http://localhost:5000/admin/). People log in with their
+        // Supabase Auth email + password; the backend keeps the login in two
+        // httpOnly cookies that JavaScript in the browser can never read.
+        sessionDays: 7,                 // stay logged in for at most 7 days without logging in again
+        // Cookies are only sent over https when NODE_ENV=production (set this on the live server)
+        cookieSecure: process.env.NODE_ENV === "production",
+        loginAttemptsPer15Min: 10       // wrong passwords allowed per visitor every 15 minutes
+    },
+
+    // Supabase Storage bucket for uploaded images (created by backend/supabase/admin_cms.sql)
+    storage: {
+        bucket: "site-media",
+        maxUploadBytes: 8 * 1024 * 1024     // 8 MB per image
     },
 
     email: {

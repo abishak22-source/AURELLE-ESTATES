@@ -1,40 +1,83 @@
 /* =====================================================================
    PROPERTY SERVICE (backend/services/property.service.js)
 
-   Everything about the homes. The homes come from JS/properties-data.js,
-   the same list the website shows (there is no properties table in the
-   database - Supabase only stores enquiries).
+   Everything about the homes. The homes are kept by content-store.service.js:
+   the Supabase "properties" table, or JS/properties-data.js until that
+   table is set up. propertyListings below is that same list (its contents
+   are swapped when the admin panel changes a home).
    Used by:
       - the /api/properties routes (search page, property detail page)
       - the AI chat tools (search_properties, get_property_details)
    ===================================================================== */
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
 const { propertyListings, homeMatchesFilters } = require("../../JS/properties-data.js");
 const knowledge = require("./knowledge.service.js");
 
-// Look up homes quickly by their slug
-const homesBySlug = {};
-propertyListings.forEach(function (home) {
-    homesBySlug[home.slug] = home;
-});
+/* ---------- NEARBY LANDMARKS ----------
+   JS/nearby-data.js (a browser file) lists well-known places per area code,
+   e.g. NEARBY.places.adyar.hospitals = ["Fortis Malar Hospital", ...].
+   Names only - the website never states distances, so neither does the chat. */
+let NEARBY = { types: [], places: {} };
+try {
+    const sandbox = { window: {} };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "..", "..", "JS", "nearby-data.js"), "utf8"), sandbox);
+    NEARBY = sandbox.window.NEARBY || NEARBY;
+} catch (error) {
+    console.warn("Nearby landmarks could not be read: " + error.message);
+}
 
-// The values the search can filter on (taken from the data itself)
+// { "Parks": ["Tholkappia Poonga"], "Hospitals": [...] } for a home's area ({} if none are listed)
+function nearbyFor(home) {
+    const places = NEARBY.places[home.area] || {};
+    const result = {};
+    (NEARBY.types || []).forEach(function (type) {
+        if (places[type.key] && places[type.key].length > 0) {
+            result[type.short || type.label] = places[type.key];
+        }
+    });
+    return result;
+}
+
+// Every searchable word of a home: highlights (amenities) AND specifications
+function featureText(home) {
+    const specs = (home.specifications || []).map(function (spec) {
+        return spec.label + " " + spec.value;
+    });
+    return (home.highlights || []).concat(specs).join(" ");
+}
+
+// Lookups made from the homes. rebuild() fills them again after every change.
+let homesBySlug = {};
 const AREAS = [];
 const TYPES = [];
-propertyListings.forEach(function (home) {
-    if (AREAS.indexOf(home.area) === -1) {
-        AREAS.push(home.area);
-    }
-    if (TYPES.indexOf(home.type) === -1) {
-        TYPES.push(home.type);
-    }
-});
-const STATUSES = ["Ready to move", "Under construction", "Ready to register"];
+const STATUSES = ["Ready to move", "Under construction", "Ready to register", "Sold out"];
+
+function rebuild() {
+    homesBySlug = {};
+    AREAS.splice(0, AREAS.length);
+    TYPES.splice(0, TYPES.length);
+    propertyListings.forEach(function (home) {
+        homesBySlug[home.slug] = home;
+        if (home.area && AREAS.indexOf(home.area) === -1) {
+            AREAS.push(home.area);
+        }
+        if (TYPES.indexOf(home.type) === -1) {
+            TYPES.push(home.type);
+        }
+    });
+}
+rebuild();
 
 
 /* ---------- PRICES ---------- */
 
 // "₹3.55 Cr" -> 355, "₹80 L" -> 80, "INR 4.6 Cr" -> 460 (price in lakh; 100 lakh = 1 crore)
 function priceInLakh(price) {
+    if (price === undefined || price === null) {
+        return null;
+    }
     const match = String(price).match(/([0-9]+(?:\.[0-9]+)?)\s*(Cr|L)/i);
     if (!match) {
         return null;
@@ -106,6 +149,12 @@ function details(home) {
     item.bathrooms = home.bathrooms;
     item.tag = home.tag;
     item.description = home.description;
+    item.size_sqft = home.sizeSqft || null;
+    // Extra facts added in the admin panel, e.g. Facing: East, Floor: 4th of 12, Car parking: 2 covered
+    item.specifications = home.specifications || [];
+    item.photos = 1 + (Array.isArray(home.gallery) ? home.gallery.length : 0);
+    // Well-known places in the area (names only, NOT distances from the home)
+    item.nearby_landmarks = nearbyFor(home);
     const offer = offerFor(home);
     if (offer) {
         item.flash_offer = {
@@ -153,6 +202,10 @@ function search(filters) {
         if (input.status && home.status !== input.status) {
             return false;
         }
+        // Sold-out homes are not offered to visitors (unless they ask for sold-out homes)
+        if (!input.status && home.status === "Sold out") {
+            return false;
+        }
         if (bedrooms !== null) {
             if (bedrooms >= 5) {
                 if (home.bedrooms < 5) {
@@ -170,7 +223,7 @@ function search(filters) {
             return false;
         }
         if (keyword !== "") {
-            const text = [home.name, home.location, home.typeLabel, home.tag, home.description, home.highlights.join(" ")].join(" ").toLowerCase();
+            const text = [home.name, home.location, home.typeLabel, home.tag, home.description, featureText(home)].join(" ").toLowerCase();
             if (text.indexOf(keyword) === -1) {
                 return false;
             }
@@ -197,7 +250,8 @@ function search(filters) {
     if (limit === null || limit < 1) {
         limit = 6;
     }
-    if (limit > 10) {
+    // At most 10 for the AI; "noLimit" is only used inside the backend ("other homes")
+    if (limit > 10 && input.noLimit !== true) {
         limit = 10;
     }
 
@@ -291,6 +345,9 @@ function overview() {
 }
 
 module.exports = {
+    rebuild: rebuild,
+    nearbyFor: nearbyFor,
+    featureText: featureText,
     AREAS: AREAS,
     TYPES: TYPES,
     STATUSES: STATUSES,

@@ -8,7 +8,10 @@ const express = require("express");
 const router = express.Router();
 
 router.use(require("./system.routes.js"));
+router.use(require("./public.routes.js"));       // site-data.js: admin panel content for every page
+router.use(require("./admin.routes.js"));        // the admin panel API (/api/admin/...)
 router.use(require("./property.routes.js"));
+router.use(require("./blog.routes.js"));         // blogs (Blogs page + blog detail page)
 router.use(require("./enquiry.routes.js"));
 router.use(require("./chat.routes.js"));
 router.use(require("./chat-session.routes.js"));

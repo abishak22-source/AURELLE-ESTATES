@@ -6,9 +6,18 @@
    ===================================================================== */
 const config = require("./config");
 const app = require("./app.js");
+const contentStore = require("./services/content-store.service.js");
 
-app.listen(config.port, () => {
+app.listen(config.port, async () => {
     console.log(`Server running at http://localhost:${config.port}`);
+    console.log(`Website:     http://localhost:${config.port}/`);
+    console.log(`Admin panel: http://localhost:${config.port}/admin/`);
+
+    // Load the homes, blogs, FAQs and settings (database first, website files as a fallback)
+    await contentStore.start();
+    const sources = contentStore.getSources();
+    console.log("Content: homes from " + sources.properties + ", blogs from " + sources.blogs +
+        ", chatbot FAQs from " + sources.faqs + ", settings from " + sources.settings);
 
     // Show at a glance what is set up (never prints the secret values)
     if (config.ai.isConfigured) {
@@ -30,8 +39,6 @@ app.listen(config.port, () => {
         console.log("Chat storage: ON (customers, conversations, chat_messages)");
     }
     if (config.admin.isConfigured) {
-        console.log("Admin API: ON (/api/admin/... with the x-admin-key header)");
-    } else {
-        console.log("Admin API: OFF - add ADMIN_API_KEY=... (24+ characters) to backend/.env");
+        console.log("Admin API key: ON (scripts may use the x-admin-key header)");
     }
 });

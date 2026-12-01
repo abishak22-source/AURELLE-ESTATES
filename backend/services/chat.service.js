@@ -15,6 +15,8 @@ const AppError = require("../utils/app-error.js");
 const ai = require("./ai.service.js");
 const knowledge = require("./knowledge.service.js");
 const properties = require("./property.service.js");
+const contentStore = require("./content-store.service.js");
+const smartAnswers = require("./smart-answer.service.js");
 
 
 /* ---------- 1. INSTRUCTIONS ---------- */
@@ -54,7 +56,7 @@ function buildInstructions() {
     if (home) {
         offer = knowledge.offerText(home.name, home.price);
     }
-    return [
+    const lines = [
         "You are " + name + ", the website assistant for ABI Estates, a real estate company in Chennai, India. " +
         "You talk with visitors like a friendly, professional property consultant: answer their questions, recommend suitable homes, compare homes, and help them book a site visit or send an enquiry.",
         "Visitors may call the company \"Aurelle Estates\" (the name of this assistant): treat Aurelle Estates and ABI Estates as the same company.",
@@ -64,7 +66,11 @@ function buildInstructions() {
         "If the answer is not available, say plainly that you don't have that information, and offer to pass the question to the team.",
         "- To find homes, always use the search_properties tool - never list homes from memory. Turn budgets into lakh (1 crore = 100 lakh; \"under 2 crore\" means max_price_lakh 200). " +
         "Map place names to an area code using the overview (for example \"near OMR\" is area omr). If a search finds nothing, try a wider search once, and say clearly that nothing matched exactly.",
-        "- For questions about specific homes, and to compare homes, use get_property_details with their slugs.",
+        "- For questions about specific homes, and to compare homes, use get_property_details with their slugs. It returns highlights (amenities), specifications added by the team " +
+        "(for example floor, facing, car parking) and nearby_landmarks (well-known places in the area - names only, never say how far they are). " +
+        "If a detail such as parking, floor or a payment plan is not in that data, say our property consultant will confirm it, and set could_not_answer to true.",
+        "- could_not_answer: true only when you could not answer the visitor's question from the information you have (the team reviews these questions); otherwise false.",
+        "- Visitors may write in Tamil or Tanglish (Tamil in English letters): understand it and answer in simple English, or in Tanglish if they clearly prefer it.",
         "- Put the slugs of the homes you recommend in property_slugs (best match first, at most " + config.chat.maxHomesPerAnswer + "), only slugs your tools returned. " +
         "The website shows each one as a card with photo, price, size and links, so in reply give a short overview instead of repeating every detail. Mention how many homes matched in total when that helps.",
         "- Questions like \"what about the cheaper one?\" refer to the conversation so far. Earlier answers end with a [Homes shown: ...] note listing the homes you recommended.",
@@ -87,11 +93,23 @@ function buildInstructions() {
         "",
         "=== HOMES OVERVIEW (use the tools for actual homes) ===",
         overviewText()
-    ].join("\n");
+    ];
+
+    // Set in the admin panel (Chatbot > Settings): extra rules and knowledge
+    const chatbot = contentStore.getChatbotSettings();
+    if (chatbot.instructions) {
+        lines.push("", "=== EXTRA INSTRUCTIONS FROM THE ABI TEAM ===", chatbot.instructions);
+    }
+    if (chatbot.knowledge) {
+        lines.push("", "=== EXTRA COMPANY KNOWLEDGE FROM THE ABI TEAM (true facts you may use) ===", chatbot.knowledge);
+    }
+    // The FAQ answers (Chatbot > FAQs in the admin panel)
+    lines.push("", "=== FREQUENTLY ASKED QUESTIONS (approved answers) ===", require("./smart-answer.service.js").faqText());
+    return lines.join("\n");
 }
 
-// Built once when the server starts (restart after changing homes or site-config.js)
-const INSTRUCTIONS = buildInstructions();
+// Built for every question, so changes made in the admin panel apply straight away
+// (the text only changes when the content changes, so the AI's prompt cache still works)
 
 
 /* ---------- 2. TOOLS ---------- */
@@ -152,9 +170,10 @@ const ANSWER_FORMAT = {
             suggestions: { type: "array", items: { type: "string" } },
             show_enquiry_form: { type: "boolean" },
             enquiry_property: { type: "string" },
-            enquiry_type: { type: "string", enum: ["enquiry", "site_visit"] }
+            enquiry_type: { type: "string", enum: ["enquiry", "site_visit"] },
+            could_not_answer: { type: "boolean" }
         },
-        required: ["reply", "property_slugs", "suggestions", "show_enquiry_form", "enquiry_property", "enquiry_type"],
+        required: ["reply", "property_slugs", "suggestions", "show_enquiry_form", "enquiry_property", "enquiry_type", "could_not_answer"],
         additionalProperties: false
     }
 };
@@ -233,7 +252,9 @@ function shapeAnswer(answer) {
         suggestions: suggestions,
         showEnquiryForm: answer.show_enquiry_form === true,
         enquiryProperty: String(answer.enquiry_property || "").slice(0, 120),
-        enquiryType: enquiryType
+        enquiryType: enquiryType,
+        source: "ai",
+        unanswered: answer.could_not_answer === true ? "ai_unknown" : ""
     };
 }
 
@@ -260,17 +281,45 @@ function customerText(rawName) {
            "that the visitor has since corrected; never use that one. If they say this name is wrong, apologise and ask for their correct name.";
 }
 
+/* ---------- 3b. ANSWER WITHOUT THE AI ----------
+   smart-answer.service.js understands the question and answers it from the
+   same live data (homes from the database, FAQs, company facts). It is used
+   when ANTHROPIC_API_KEY is not set, and whenever the AI fails or is too slow,
+   so the visitor always gets a real answer instead of an error. */
+function smartAnswer(rawMessages, customerName) {
+    const answer = smartAnswers.answer(rawMessages, { name: customerName });
+    answer.source = "smart";
+    return answer;
+}
+
 async function answer(rawMessages, customerName) {
     if (!ai.isConfigured()) {
-        throw new AppError(503, "The AI assistant is not set up on this server yet (ANTHROPIC_API_KEY is missing in backend/.env).", "ai_not_configured");
+        return smartAnswer(rawMessages, customerName);
     }
+    try {
+        const aiAnswer = await answerWithAi(rawMessages, customerName);
+        // For the conversation record: what the visitor wants, and the home they asked about
+        aiAnswer.details = smartAnswers.detailsFromHistory(rawMessages);
+        aiAnswer.interestSlugs = aiAnswer.properties.length === 1 ? [aiAnswer.properties[0].slug] : [];
+        aiAnswer.siteVisitRequested = aiAnswer.showEnquiryForm && aiAnswer.enquiryType === "site_visit";
+        return aiAnswer;
+    } catch (error) {
+        if (error instanceof AppError && error.status === 400) {
+            throw error;   // e.g. an empty question
+        }
+        console.warn("Chat: the AI could not answer (" + error.message + "), so the answer comes from the website data.");
+        return smartAnswer(rawMessages, customerName);
+    }
+}
+
+async function answerWithAi(rawMessages, customerName) {
     const messages = cleanConversation(rawMessages);
     if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
         throw new AppError(400, "Please type a question.", "empty_question");
     }
 
     const system = [
-        { type: "text", text: INSTRUCTIONS },
+        { type: "text", text: buildInstructions() },
         { type: "text", text: "Today's date: " + new Date().toISOString().slice(0, 10) + ".\n" + customerText(customerName) }
     ];
 
@@ -351,7 +400,7 @@ async function answer(rawMessages, customerName) {
 
 module.exports = {
     answer: answer,
-    INSTRUCTIONS: INSTRUCTIONS,
+    buildInstructions: buildInstructions,
     TOOLS: TOOLS,
     runTool: runTool
 };

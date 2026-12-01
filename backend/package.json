@@ -7,7 +7,10 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "start": "node server.js",
     "check-db": "node scripts/check-chat-database.js",
-    "check-db:write": "node scripts/check-chat-database.js --write"
+    "check-db:write": "node scripts/check-chat-database.js --write",
+    "create-admin": "node scripts/create-admin.js",
+    "import-content": "node scripts/import-content.js",
+    "seed-blogs": "node scripts/import-content.js blogs"
   },
   "keywords": [],
   "author": "",
