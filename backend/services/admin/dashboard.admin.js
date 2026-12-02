@@ -4,10 +4,13 @@
    own, so one missing table does not break the whole dashboard - it is
    listed under "setup" instead.
    Editors do not see customer data (enquiries, chats): only admins do.
+   Enquiries (website forms) and chat conversations (chatbot) are counted
+   separately - a chat is never counted as an enquiry.
    ===================================================================== */
 const { database, isMissingTable } = require("../../utils/supabase.js");
 const contentStore = require("../content-store.service.js");
 const activity = require("../activity.service.js");
+const { websiteFormsOnly } = require("./enquiries.admin.js");
 
 const DAYS = 14;   // the activity chart shows the last 14 days
 
@@ -58,9 +61,10 @@ async function summary(admin) {
         unanswered: count("chatbot_unanswered", function (q) { return q.eq("status", "open"); })
     };
     if (isAdmin) {
-        jobs.enquiries = count("enquiries");
-        jobs.newEnquiries = count("enquiries", function (q) { return q.eq("status", "new"); });
+        jobs.enquiries = count("enquiries", function (q) { return websiteFormsOnly(q); });
+        jobs.newEnquiries = count("enquiries", function (q) { return websiteFormsOnly(q).eq("status", "new"); });
         jobs.conversations = count("conversations");
+        jobs.newConversations = count("conversations", function (q) { return q.eq("status", "new"); });
     }
     const names = Object.keys(jobs);
     const answers = await Promise.all(names.map(function (name) { return jobs[name]; }));
@@ -69,12 +73,17 @@ async function summary(admin) {
         counts[name] = answers[index];
     });
     Object.keys(counts).forEach(function (key) {
-        if (counts[key].missing && key !== "unanswered") {
+        if (counts[key].missing && key !== "unanswered" && key !== "newConversations") {
             setup.push(key);
         }
     });
     // The chatbot upgrade table is optional: its own notice on the dashboard
     const chatbotUpgradeMissing = counts.unanswered.missing === true;
+    // Conversation status comes from separate_enquiries_chats.sql: its own notice too
+    let chatSeparationMissing = false;
+    if (isAdmin && counts.newConversations.missing === true) {
+        chatSeparationMissing = true;
+    }
 
     const data = {
         role: admin.role,
@@ -84,6 +93,7 @@ async function summary(admin) {
         counts: {},
         setupNeeded: setup,
         chatbotUpgradeMissing: chatbotUpgradeMissing,
+        chatSeparationMissing: chatSeparationMissing,
         recentEnquiries: [],
         recentConversations: [],
         activityChart: [],
@@ -95,11 +105,11 @@ async function summary(admin) {
 
     if (isAdmin) {
         const [enquiries, conversations, enquiryDays, chatDays, recent] = await Promise.all([
-            db.from("enquiries").select("id, full_name, email, phone, property_interest, status, created_at")
+            websiteFormsOnly(db.from("enquiries").select("id, full_name, email, phone, property_interest, status, created_at"))
                 .order("created_at", { ascending: false }).limit(6),
             db.from("admin_conversation_list").select("conversation_id, customer_name, customer_phone, message_count, started_at, last_message_at")
                 .order("last_message_at", { ascending: false, nullsFirst: false }).limit(6),
-            db.from("enquiries").select("created_at").gte("created_at", since).limit(5000),
+            websiteFormsOnly(db.from("enquiries").select("created_at")).gte("created_at", since).limit(5000),
             db.from("conversations").select("started_at").gte("started_at", since).limit(5000),
             activity.list({ page: 1, perPage: 8 }).catch(function () { return { items: [] }; })
         ]);

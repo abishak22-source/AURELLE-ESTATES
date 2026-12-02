@@ -2,9 +2,11 @@
    VALIDATE CHAT STORE (backend/middleware/validate-chat-store.js)
 
    Checks and cleans what the chatbot sends before it is saved:
-      validateLead      POST /api/chat/lead       { sessionId, name, phone, ... }
-      validateMessages  POST /api/chat/messages   { sessionId, messages: [...] }
-   The cleaned values are put on req.chatLead / req.chatBatch.
+      validateLead            POST /api/chat/lead       { sessionId, name, phone, ... }
+      validateMessages        POST /api/chat/messages   { sessionId, messages: [...] }
+      validateContactRequest  POST /api/chat/contact    the contact / site visit form
+                                                        INSIDE the chatbot
+   The cleaned values are put on req.chatLead / req.chatBatch / req.chatContact.
    ===================================================================== */
 const AppError = require("../utils/app-error.js");
 
@@ -138,7 +140,63 @@ function validateMessages(req, res, next) {
     next();
 }
 
+/* The contact form inside the chatbot (name, phone, email, home, site visit).
+   It is saved with the chat (table chat_contact_requests), never in "enquiries". */
+function validateContactRequest(req, res, next) {
+    const body = req.body || {};
+    const problem = checkSessionId(body.sessionId);
+    if (problem) {
+        return next(problem);
+    }
+    const name = cleanText(body.name, 80);
+    const phone = cleanText(body.phone, 25);
+    const email = cleanText(body.email, 120);
+    const digits = phone.replace(/[^0-9]/g, "");
+
+    if (name.length < 2) {
+        return next(new AppError(400, "Please enter your name.", "bad_name"));
+    }
+    if (!/^[0-9+\-\s()]+$/.test(phone) || digits.length < 8 || digits.length > 15) {
+        return next(new AppError(400, "Please enter a phone number we can call.", "bad_phone"));
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return next(new AppError(400, "Please enter a valid email address.", "bad_email"));
+    }
+
+    // "site_visit" when the visitor ticked "I would like to visit", otherwise "enquiry"
+    let requestType = "enquiry";
+    if (body.requestType === "site_visit") {
+        requestType = "site_visit";
+    }
+
+    // Preferred visit date: "2026-12-05" or nothing
+    let visitDate = "";
+    const dateText = cleanText(body.visitDate, 10);
+    if (dateText !== "") {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateText) || isNaN(new Date(dateText + "T00:00:00Z").getTime())) {
+            return next(new AppError(400, "Please choose a valid visit date.", "bad_date"));
+        }
+        visitDate = dateText;
+    }
+
+    const page = cleanPage(body, req);
+    req.chatContact = {
+        sessionId: body.sessionId,
+        requestType: requestType,
+        name: name,
+        phone: phone,
+        email: email,
+        property: cleanText(body.property, 120),
+        visitDate: visitDate,
+        lastQuestion: cleanText(body.lastQuestion, 500),
+        pageUrl: page.pageUrl,
+        userAgent: page.userAgent
+    };
+    next();
+}
+
 module.exports = {
     validateLead: validateLead,
-    validateMessages: validateMessages
+    validateMessages: validateMessages,
+    validateContactRequest: validateContactRequest
 };

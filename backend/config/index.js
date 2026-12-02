@@ -96,7 +96,8 @@ const config = {
     // Supabase Storage bucket for uploaded images (created by backend/supabase/admin_cms.sql)
     storage: {
         bucket: "site-media",
-        maxUploadBytes: 8 * 1024 * 1024     // 8 MB per image
+        maxUploadBytes: 8 * 1024 * 1024,    // 8 MB per image
+        maxDocumentBytes: 20 * 1024 * 1024  // 20 MB per PDF (brochures, floor plan files)
     },
 
     email: {

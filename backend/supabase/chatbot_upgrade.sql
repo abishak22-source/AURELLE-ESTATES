@@ -44,7 +44,15 @@ alter table public.conversations add column if not exists interested_properties 
 alter table public.conversations add column if not exists site_visit_requested boolean not null default false;
 alter table public.conversations add column if not exists site_visit_requested_at timestamptz;
 
--- The admin list view gets the new columns (added at the end, so the view can be replaced)
+-- The admin list view gets the new columns (added at the end, so the view can be replaced).
+-- Skipped when the view already has them (for example after separate_enquiries_chats.sql,
+-- whose view has even more columns - replacing it here would fail).
+do $$
+begin
+    if not exists (select 1 from information_schema.columns
+                    where table_schema = 'public' and table_name = 'admin_conversation_list'
+                      and column_name = 'interested_properties') then
+        execute $view$
 create or replace view public.admin_conversation_list
 with (security_invoker = true) as
 select c.id               as conversation_id,
@@ -63,7 +71,11 @@ select c.id               as conversation_id,
        c.site_visit_requested,
        c.site_visit_requested_at
   from public.conversations c
-  left join public.customers cu on cu.id = c.customer_id;
+  left join public.customers cu on cu.id = c.customer_id
+        $view$;
+    end if;
+end;
+$$;
 
 -- ---------- 3. SECURITY ----------
 alter table public.chatbot_unanswered enable row level security;

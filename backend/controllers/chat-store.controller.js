@@ -1,38 +1,62 @@
 /* =====================================================================
    CHAT STORE CONTROLLER (backend/controllers/chat-store.controller.js)
 
-   Chatbot (public, rate limited):
+   Chatbot (public, rate limited). Chat data never goes to "enquiries".
       POST /api/chat/lead       save name + phone, link to the conversation
+                                (the first time: email the team)
       POST /api/chat/messages   save new messages (in order)
-   Admin (needs the admin key):
-      GET /api/admin/conversations          newest first (?limit=&offset=&customerId=)
-      GET /api/admin/conversations/:id      one conversation with every message
-      GET /api/admin/customers              newest first (?limit=&offset=&search=)
-      GET /api/admin/customers/:id          one customer and all their conversations
+      POST /api/chat/contact    the contact / site visit form inside the chat:
+                                saved with the conversation, then emailed
+   Reading chats back (admin panel): controllers/admin.controller.js
+   part 7 and services/admin/conversations.admin.js.
    ===================================================================== */
 const store = require("../services/chat-store.service.js");
-const AppError = require("../utils/app-error.js");
+const email = require("../services/email.service.js");
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/* ---------- SEND EACH EMAIL ONLY ONCE ----------
+   The chatbot may send the same lead / form twice (a retry, a double click).
+   We remember what was emailed for 10 minutes and do not email it again. */
+const REMEMBER_FOR = 10 * 60 * 1000;   // 10 minutes in milliseconds
+const alreadyEmailed = {};             // "key" -> time it was emailed
 
-function pageOptions(query) {
-    let limit = parseInt(query.limit, 10);
-    let offset = parseInt(query.offset, 10);
-    if (!(limit > 0)) limit = 25;
-    if (limit > 100) limit = 100;
-    if (!(offset >= 0)) offset = 0;
-    return { limit: limit, offset: offset };
+// true when this key was emailed in the last 10 minutes
+function emailedRecently(key) {
+    const now = Date.now();
+    Object.keys(alreadyEmailed).forEach(function (oldKey) {
+        if (now - alreadyEmailed[oldKey] > REMEMBER_FOR) {
+            delete alreadyEmailed[oldKey];
+        }
+    });
+    if (alreadyEmailed[key]) {
+        return true;
+    }
+    return false;
 }
 
-function checkId(id) {
-    if (!UUID.test(String(id))) {
-        throw new AppError(400, "Invalid id.", "bad_id");
-    }
+// Remember a key AFTER it was saved (so a failed save can be sent again)
+function rememberEmailed(key) {
+    alreadyEmailed[key] = Date.now();
 }
 
 async function saveLead(req, res) {
-    const result = await store.saveLead(req.chatLead);
+    const lead = req.chatLead;
+    const result = await store.saveLead(lead);
     res.json({ ok: true, conversationId: result.conversationId });
+
+    // A new lead: tell the team by email (after the answer, so the visitor never waits)
+    const key = "lead|" + lead.sessionId;
+    if (result.isNewLead && !emailedRecently(key)) {
+        rememberEmailed(key);
+        email.sendChatLeadEmails({
+            kind: "lead",
+            name: lead.name,
+            phone: lead.phone,
+            email: "",   // no confirmation email for the quick name + phone questions
+            message: "The visitor answered the chatbot's name and phone questions."
+        }).catch(function (error) {
+            console.error("Chat lead email error:", error.message);
+        });
+    }
 }
 
 async function saveMessages(req, res) {
@@ -40,40 +64,37 @@ async function saveMessages(req, res) {
     res.json({ ok: true, conversationId: result.conversationId, savedSeqs: result.savedSeqs });
 }
 
-async function listConversations(req, res) {
-    const options = pageOptions(req.query);
-    if (req.query.customerId) {
-        checkId(req.query.customerId);
-        options.customerId = req.query.customerId;
+async function saveContact(req, res) {
+    const contact = req.chatContact;
+    const key = ["contact", contact.sessionId, contact.requestType, contact.property, contact.visitDate].join("|").toLowerCase();
+    if (emailedRecently(key)) {
+        // Sent twice: the first one was saved and emailed, nothing new is stored
+        return res.json({ ok: true, duplicate: true, emailSent: true, message: "We already have this request." });
     }
-    const result = await store.listConversations(options);
-    res.json({ ok: true, total: result.total, limit: options.limit, offset: options.offset, conversations: result.conversations });
-}
 
-async function getConversation(req, res) {
-    checkId(req.params.id);
-    const result = await store.getConversation(req.params.id);
-    res.json({ ok: true, conversation: result.conversation, messages: result.messages });
-}
+    const result = await store.saveContactRequest(contact);
+    rememberEmailed(key);
 
-async function listCustomers(req, res) {
-    const options = pageOptions(req.query);
-    options.search = String(req.query.search || "").slice(0, 60);
-    const result = await store.listCustomers(options);
-    res.json({ ok: true, total: result.total, limit: options.limit, offset: options.offset, customers: result.customers });
-}
-
-async function getCustomer(req, res) {
-    checkId(req.params.id);
-    const result = await store.getCustomer(req.params.id);
-    res.json({ ok: true, customer: result.customer, conversations: result.conversations });
+    let emailSent = true;
+    try {
+        await email.sendChatLeadEmails({
+            kind: contact.requestType,
+            name: contact.name,
+            phone: contact.phone,
+            email: contact.email,
+            property: contact.property,
+            visitDate: contact.visitDate,
+            message: result.message
+        });
+    } catch (error) {
+        console.error("Chat contact email error:", error.message);
+        emailSent = false;
+    }
+    res.json({ ok: true, emailSent: emailSent, conversationId: result.conversationId, message: "Request saved." });
 }
 
 module.exports = {
     saveLead: saveLead,
     saveMessages: saveMessages,
-    listConversations: listConversations,
-    getConversation: getConversation,
-    listCustomers: listCustomers,
-    getCustomer: getCustomer
+    saveContact: saveContact
 };

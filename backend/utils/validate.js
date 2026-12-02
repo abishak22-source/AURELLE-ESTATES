@@ -99,6 +99,11 @@ function image(value, label) {
     if (/^[A-Za-z0-9._-]+\.(webp|jpe?g|png|gif|avif|svg)$/i.test(clean)) {
         return clean;
     }
+    // A photo in a sub-folder of IMAGES, e.g. properties/the-banyan-house-adyar/kitchen-01.webp
+    // (folder names: letters, numbers, "-" and "_" only, so ".." is impossible)
+    if (/^([A-Za-z0-9_-]+\/){1,3}[A-Za-z0-9._-]+\.(webp|jpe?g|png|gif|avif)$/i.test(clean)) {
+        return clean;
+    }
     if (config.supabase.url && clean.indexOf(storagePrefix()) === 0 && !/[\s"'<>]/.test(clean)) {
         return clean;
     }

@@ -15,8 +15,8 @@ const transporter = nodemailer.createTransport({
     }
 });
 
-// The visitor's confirmation + the owner's notification, sent together
-// (No email address, e.g. a chat lead with a phone number only: only the owner is emailed.)
+// Website enquiry forms (Contact page, home page): the visitor's confirmation
+// + the owner's notification, sent together. (No email address: only the owner is emailed.)
 async function sendEnquiryEmails(enquiry) {
     const emails = [];
     if (enquiry.email) {
@@ -47,6 +47,57 @@ Message: ${enquiry.message || "Not provided"}`
     await Promise.all(emails);
 }
 
+/* Chatbot emails (kept apart from website enquiries).
+   chat: { kind, name, phone, email, property, visitDate, message }
+      kind "lead"        the visitor answered the name + phone questions
+      kind "enquiry"     the visitor sent the contact form inside the chat
+      kind "site_visit"  the same form with "I would like to visit" ticked
+   The team always gets an email; the visitor gets a confirmation when
+   they gave an email address. */
+async function sendChatLeadEmails(chat) {
+    let subject = "New chatbot lead - Abi Estates";
+    if (chat.kind === "enquiry") {
+        subject = "Chatbot enquiry - Abi Estates";
+    }
+    if (chat.kind === "site_visit") {
+        subject = "Chatbot site visit request - Abi Estates";
+    }
+    const emails = [];
+    if (chat.email) {
+        let thanks = "Thank you for chatting with us. We have received your request and our team will contact you soon.";
+        if (chat.kind === "site_visit") {
+            thanks = "Thank you for your site visit request. Our team will call or email you to confirm a time.";
+        }
+        emails.push(transporter.sendMail({
+            from: config.email.user,
+            to: chat.email,
+            subject: "Thank you for contacting Abi Estates",
+            text: `Hello ${chat.name},
+
+${thanks}
+
+Regards,
+Abi Estates`
+        }));
+    }
+    emails.push(transporter.sendMail({
+        from: config.email.user,
+        to: config.email.ownerEmail,
+        subject: subject,
+        text: `New request from the website chatbot.
+
+Name: ${chat.name}
+Phone: ${chat.phone || "Not provided"}
+Email: ${chat.email || "Not provided"}
+Interested in: ${chat.property || "Not provided"}
+Preferred visit date: ${chat.visitDate || "Not provided"}
+Details: ${chat.message || "Not provided"}
+
+The full conversation is in the admin panel > Chat conversations.`
+    }));
+    await Promise.all(emails);
+}
+
 // Used by GET /test-email to check the Gmail settings
 async function sendTestEmail() {
     await transporter.sendMail({
@@ -59,5 +110,6 @@ async function sendTestEmail() {
 
 module.exports = {
     sendEnquiryEmails: sendEnquiryEmails,
+    sendChatLeadEmails: sendChatLeadEmails,
     sendTestEmail: sendTestEmail
 };

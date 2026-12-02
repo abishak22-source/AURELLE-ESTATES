@@ -13,6 +13,7 @@ const crypto = require("crypto");
 const { createClient } = require("@supabase/supabase-js");
 const config = require("../config");
 const store = require("../services/chat-store.service.js");
+const conversations = require("../services/admin/conversations.admin.js");   // reading chats back
 
 async function main() {
     if (!config.supabase.isConfigured) {
@@ -22,7 +23,7 @@ async function main() {
     const db = createClient(config.supabase.url, config.supabase.serviceRoleKey, { auth: { persistSession: false } });
 
     let allOk = true;
-    for (const table of ["customers", "conversations", "chat_messages", "admin_conversation_list", "enquiries"]) {
+    for (const table of ["customers", "conversations", "chat_messages", "admin_conversation_list", "chat_contact_requests", "enquiries"]) {
         const result = await db.from(table).select("*", { count: "exact" }).limit(1);
         if (result.error) {
             allOk = false;
@@ -32,7 +33,8 @@ async function main() {
         }
     }
     if (!allOk) {
-        console.log("\nRun backend/supabase/chat_database.sql in Supabase > SQL Editor, then run this check again.");
+        console.log("\nRun backend/supabase/chat_database.sql, then separate_enquiries_chats.sql (for chat_contact_requests)," +
+            " in Supabase > SQL Editor, then run this check again.");
         process.exit(1);
     }
 
@@ -43,7 +45,7 @@ async function main() {
             { seq: 2, role: "user", content: "Database Test", source: "visitor", metadata: {}, sentAt: null }
         ] });
         const lead = await store.saveLead({ sessionId: sessionId, name: "Database Test", phone: "0000000000", email: "" });
-        const back = await store.getConversation(lead.conversationId);
+        const back = await conversations.get(lead.conversationId);
         console.log("\nOK    test conversation saved and read back: " + back.messages.length + " messages, customer \"" +
             back.conversation.customer_name + "\", message_count " + back.conversation.message_count);
     }

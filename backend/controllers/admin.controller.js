@@ -12,10 +12,10 @@ const auth = require("../services/admin-auth.service.js");
 const activity = require("../services/activity.service.js");
 const session = require("../middleware/admin-session.js");
 const contentStore = require("../services/content-store.service.js");
-const chatStore = require("../services/chat-store.service.js");
 const properties = require("../services/admin/properties.admin.js");
 const blogs = require("../services/admin/blogs.admin.js");
-const enquiries = require("../services/admin/enquiries.admin.js");
+const enquiries = require("../services/admin/enquiries.admin.js");          // website forms only
+const conversations = require("../services/admin/conversations.admin.js");  // chatbot only
 const tables = require("../services/admin/simple-tables.admin.js");
 const settings = require("../services/admin/settings.admin.js");
 const media = require("../services/admin/media.admin.js");
@@ -109,6 +109,10 @@ async function listProperties(req, res) {
 async function getProperty(req, res) {
     res.json({ ok: true, item: await properties.get(req.params.id) });
 }
+// Reference photos collected for one home (IMAGES/properties/<slug>/manifest.json)
+async function propertyReferencePhotos(req, res) {
+    res.json({ ok: true, items: properties.referencePhotos(req.params.slug) });
+}
 async function createProperty(req, res) {
     res.status(201).json({ ok: true, item: await properties.create(req.admin, req.body || {}), message: "Property added." });
 }
@@ -171,9 +175,12 @@ function tableHandlers(kind) {
 }
 
 
-/* ---------- 6. ENQUIRIES ---------- */
+/* ---------- 6. ENQUIRIES (website forms only: Contact page + home page) ---------- */
 async function listEnquiries(req, res) {
     res.json(Object.assign({ ok: true, statuses: enquiries.STATUSES }, await enquiries.list(req.query)));
+}
+async function enquiryStats(req, res) {
+    res.json(Object.assign({ ok: true }, await enquiries.stats()));
 }
 async function getEnquiry(req, res) {
     res.json({ ok: true, item: await enquiries.get(req.params.id) });
@@ -192,67 +199,39 @@ async function exportEnquiries(req, res) {
 }
 
 
-/* ---------- 7. CHATBOT CONVERSATIONS (read-only: history is never deleted) ---------- */
+/* ---------- 7. CHAT CONVERSATIONS (chatbot only; the messages are never deleted) ---------- */
 async function listConversations(req, res) {
-    const page = validate.paging(req.query, 20);
-    const result = await chatStore.listConversations({
-        offset: page.offset,
-        limit: page.limit,
-        search: req.query.search,
-        from: req.query.from,
-        to: req.query.to,
-        customerId: req.query.customerId ? String(req.query.customerId).replace(/[^0-9a-f-]/gi, "") : ""
-    });
-    res.json({ ok: true, total: result.total, page: page.page, perPage: page.limit, items: result.conversations });
+    res.json(Object.assign({ ok: true, statuses: conversations.STATUSES }, await conversations.list(req.query)));
+}
+async function conversationStats(req, res) {
+    res.json(Object.assign({ ok: true }, await conversations.stats()));
 }
 async function getConversation(req, res) {
-    const id = String(req.params.id || "");
-    if (!/^[0-9a-f-]{36}$/i.test(id)) {
-        throw new AppError(404, "Conversation not found.", "not_found");
-    }
-    res.json(Object.assign({ ok: true }, await chatStore.getConversation(id)));
+    res.json(Object.assign({ ok: true }, await conversations.get(req.params.id)));
+}
+async function updateConversation(req, res) {
+    const item = await conversations.update(req.admin, req.params.id, req.body || {});
+    res.json({ ok: true, item: item, message: "Conversation saved." });
 }
 async function exportConversations(req, res) {
-    const result = await chatStore.listConversations({ offset: 0, limit: 5000, search: req.query.search, from: req.query.from, to: req.query.to });
-    await activity.log(req.admin, "export", "conversation", "", "Exported " + result.conversations.length + " conversations (CSV)");
-    sendCsv(res, "abi-chat-conversations-" + new Date().toISOString().slice(0, 10) + ".csv", result.conversations, [
-        { key: "started_at", label: "Started" },
-        { key: "last_message_at", label: "Last message" },
-        { key: "customer_name", label: "Visitor name" },
-        { key: "customer_phone", label: "Phone" },
-        { key: "budget", label: "Budget" },
-        { key: "property_type", label: "Property type" },
-        { key: "location", label: "Location" },
-        { key: "message_count", label: "Messages" },
-        { key: "page_url", label: "Page" }
-    ]);
+    const rows = await conversations.exportRows(req.query);
+    await activity.log(req.admin, "export", "conversation", "", "Exported " + rows.length + " conversations (CSV)");
+    sendCsv(res, "abi-chat-conversations-" + new Date().toISOString().slice(0, 10) + ".csv", rows, conversations.EXPORT_COLUMNS);
 }
 async function exportConversation(req, res) {
     const id = String(req.params.id || "");
-    if (!/^[0-9a-f-]{36}$/i.test(id)) {
-        throw new AppError(404, "Conversation not found.", "not_found");
-    }
-    const result = await chatStore.getConversation(id);
+    const messages = await conversations.exportMessages(id);
     await activity.log(req.admin, "export", "conversation", id, "Exported one conversation (CSV)");
-    sendCsv(res, "abi-chat-" + id.slice(0, 8) + ".csv", result.messages, [
-        { key: "seq", label: "#" },
-        { key: "created_at", label: "Time" },
-        { key: "role", label: "Who" },
-        { key: "content", label: "Message" },
-        { key: "source", label: "Answered by" }
-    ]);
+    sendCsv(res, "abi-chat-" + id.slice(0, 8) + ".csv", messages, conversations.MESSAGE_EXPORT_COLUMNS);
+}
+async function listChatRequests(req, res) {
+    res.json(Object.assign({ ok: true }, await conversations.listRequests(req.query)));
 }
 async function listCustomers(req, res) {
-    const page = validate.paging(req.query, 20);
-    const result = await chatStore.listCustomers({ offset: page.offset, limit: page.limit, search: validate.searchTerm(req.query.search) });
-    res.json({ ok: true, total: result.total, page: page.page, perPage: page.limit, items: result.customers });
+    res.json(Object.assign({ ok: true }, await conversations.listCustomers(req.query)));
 }
 async function getCustomer(req, res) {
-    const id = String(req.params.id || "");
-    if (!/^[0-9a-f-]{36}$/i.test(id)) {
-        throw new AppError(404, "Customer not found.", "not_found");
-    }
-    res.json(Object.assign({ ok: true }, await chatStore.getCustomer(id)));
+    res.json(Object.assign({ ok: true }, await conversations.getCustomer(req.params.id)));
 }
 
 
@@ -300,6 +279,11 @@ function siteImages(req, res) {
 async function uploadMedia(req, res) {
     const item = await media.upload(req.admin, req.body, { folder: req.query.folder, fileName: req.query.name, alt: req.query.alt });
     res.status(201).json({ ok: true, item: item, message: "Image uploaded." });
+}
+// A PDF (brochure, floor plan file): ?folder=properties&name=brochure.pdf
+async function uploadDocument(req, res) {
+    const item = await media.uploadDocument(req.admin, req.body, { folder: req.query.folder, fileName: req.query.name });
+    res.status(201).json({ ok: true, item: item, message: "PDF uploaded." });
 }
 async function replaceMedia(req, res) {
     res.json({ ok: true, item: await media.replace(req.admin, req.params.id, req.body), message: "Image replaced." });
@@ -400,6 +384,8 @@ module.exports = {
     importContent: importContent,
     listProperties: listProperties,
     getProperty: getProperty,
+    uploadDocument: uploadDocument,
+    propertyReferencePhotos: propertyReferencePhotos,
     createProperty: createProperty,
     updateProperty: updateProperty,
     deleteProperty: deleteProperty,
@@ -413,12 +399,16 @@ module.exports = {
     previewBlog: previewBlog,
     tableHandlers: tableHandlers,
     listEnquiries: listEnquiries,
+    enquiryStats: enquiryStats,
     getEnquiry: getEnquiry,
     updateEnquiry: updateEnquiry,
     deleteEnquiry: deleteEnquiry,
     exportEnquiries: exportEnquiries,
     listConversations: listConversations,
+    conversationStats: conversationStats,
     getConversation: getConversation,
+    updateConversation: updateConversation,
+    listChatRequests: listChatRequests,
     exportConversations: exportConversations,
     exportConversation: exportConversation,
     listCustomers: listCustomers,

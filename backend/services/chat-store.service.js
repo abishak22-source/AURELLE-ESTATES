@@ -2,16 +2,19 @@
    CHAT STORE SERVICE (backend/services/chat-store.service.js)
 
    Saves every chatbot conversation in Supabase, message by message.
-   Tables (created by backend/supabase/chat_database.sql):
+   Chat data is kept COMPLETELY apart from website enquiries: nothing
+   here ever writes to the "enquiries" table.
+   Tables (backend/supabase/chat_database.sql + separate_enquiries_chats.sql):
       customers      -> conversations -> chat_messages
+                                      -> chat_contact_requests
 
-      saveLead(lead)            name + phone: find or create the customer,
-                                link them to the conversation
-      saveMessages(batch)       one or more new messages, in order (seq)
-      listConversations(opts)   admin: newest conversations first
-      getConversation(id)       admin: one conversation with all messages
-      listCustomers(opts)       admin: customers, newest first
-      getCustomer(id)           admin: one customer and their conversations
+      saveLead(lead)                 name + phone: find or create the customer,
+                                     link them to the conversation
+      saveMessages(batch)            one or more new messages, in order (seq)
+      saveContactRequest(contact)    the contact / site visit form inside the chat
+
+   Reading conversations back (admin panel) is in
+   services/admin/conversations.admin.js.
 
    Only the server uses the secret Supabase key (backend/.env); the
    website never sees it.
@@ -19,6 +22,7 @@
 const { createClient } = require("@supabase/supabase-js");
 const config = require("../config");
 const AppError = require("../utils/app-error.js");
+const { isMissingTable } = require("../utils/supabase.js");
 
 let supabase = null;
 if (config.supabase.isConfigured) {
@@ -46,6 +50,22 @@ function failed(action, error) {
     return new AppError(500, "We could not save the chat right now.", "chat_store_failed");
 }
 
+// The newer columns/table come from separate_enquiries_chats.sql. Until that file
+// is run, saving them is skipped (the chat itself keeps working) and this hint is
+// printed once in the server window.
+let warnedSetup = false;
+function setupMissing(error) {
+    if (!isMissingTable(error)) {
+        return false;
+    }
+    if (!warnedSetup) {
+        warnedSetup = true;
+        console.warn("Chat storage: run backend/supabase/separate_enquiries_chats.sql in Supabase > SQL Editor " +
+            "to save chat contact requests, emails and conversation status.");
+    }
+    return true;
+}
+
 // "+91 98765 43210" -> "919876543210". A 10-digit Indian mobile gets 91 in front.
 function normalizePhone(phone) {
     let digits = String(phone).replace(/[^0-9]/g, "");
@@ -59,17 +79,18 @@ function normalizePhone(phone) {
 }
 
 
-/* ---------- CONVERSATIONS ---------- */
+/* ---------- 1. CONVERSATIONS ---------- */
 
-// Returns the conversation id for a session, creating the conversation the first time
-async function ensureConversation(sessionId, details) {
+// Returns the conversation row { id, customer_id } for a session,
+// creating the conversation the first time
+async function findOrCreateConversation(sessionId, details) {
     const db = database();
-    const existing = await db.from("conversations").select("id").eq("session_id", sessionId).maybeSingle();
+    const existing = await db.from("conversations").select("id, customer_id").eq("session_id", sessionId).maybeSingle();
     if (existing.error) {
         throw failed("read the conversation", existing.error);
     }
     if (existing.data) {
-        return existing.data.id;
+        return existing.data;
     }
 
     const row = {
@@ -82,16 +103,26 @@ async function ensureConversation(sessionId, details) {
     if (created.error) {
         throw failed("start the conversation", created.error);
     }
-    const again = await db.from("conversations").select("id").eq("session_id", sessionId).single();
+    const again = await db.from("conversations").select("id, customer_id").eq("session_id", sessionId).single();
     if (again.error) {
         throw failed("read the new conversation", again.error);
     }
-    return again.data.id;
+    return again.data;
+}
+
+// Saves the newer conversation columns (email, site visit). Never breaks the chat.
+async function updateNewColumns(conversationId, row) {
+    const result = await database().from("conversations").update(row).eq("id", conversationId);
+    if (result.error && !setupMissing(result.error)) {
+        console.error("Chat storage: could not update the conversation details:", result.error.message);
+    }
 }
 
 
-/* ---------- CUSTOMERS (name + phone) ---------- */
-
+/* ---------- 2. CUSTOMERS (name + phone) ----------
+   Returns { customerId, conversationId, isNewLead }.
+   isNewLead = true the FIRST time this conversation gets a customer
+   (the controller then emails the team once). */
 async function saveLead(lead) {
     const db = database();
     const phoneNormalized = normalizePhone(lead.phone);
@@ -118,7 +149,7 @@ async function saveLead(lead) {
     }
 
     // 2. Link the customer to this conversation (a new conversation is never merged with an old one)
-    const conversationId = await ensureConversation(lead.sessionId, lead);
+    const conversation = await findOrCreateConversation(lead.sessionId, lead);
     const update = {
         customer_id: customer.data.id,
         customer_name: lead.name,
@@ -128,23 +159,31 @@ async function saveLead(lead) {
     if (lead.propertyType) update.property_type = lead.propertyType;
     if (lead.location) update.location = lead.location;
 
-    const linked = await db.from("conversations").update(update).eq("id", conversationId);
+    const linked = await db.from("conversations").update(update).eq("id", conversation.id);
     if (linked.error) {
         throw failed("link the customer to the conversation", linked.error);
     }
-    return { customerId: customer.data.id, conversationId: conversationId };
+    if (lead.email) {
+        await updateNewColumns(conversation.id, { customer_email: lead.email });
+    }
+
+    let isNewLead = false;
+    if (!conversation.customer_id) {
+        isNewLead = true;
+    }
+    return { customerId: customer.data.id, conversationId: conversation.id, isNewLead: isNewLead };
 }
 
 
-/* ---------- MESSAGES ---------- */
+/* ---------- 3. MESSAGES ---------- */
 
 async function saveMessages(batch) {
     const db = database();
-    const conversationId = await ensureConversation(batch.sessionId, batch);
+    const conversation = await findOrCreateConversation(batch.sessionId, batch);
 
     const rows = batch.messages.map(function (message) {
         return {
-            conversation_id: conversationId,
+            conversation_id: conversation.id,
             seq: message.seq,
             role: message.role,
             content: message.content,
@@ -161,106 +200,73 @@ async function saveMessages(batch) {
         throw failed("save the messages", saved.error);
     }
     return {
-        conversationId: conversationId,
+        conversationId: conversation.id,
         savedSeqs: rows.map(function (row) { return row.seq; })
     };
 }
 
 
-/* ---------- ADMIN: READ EVERYTHING BACK ---------- */
-
-async function listConversations(options) {
+/* ---------- 4. CONTACT FORM INSIDE THE CHAT ----------
+   contact: { sessionId, requestType ("enquiry" | "site_visit"), name, phone,
+              email, property, visitDate, lastQuestion, pageUrl, userAgent }
+   Saves the customer + links them to the conversation, adds one row to
+   chat_contact_requests and marks a site visit on the conversation.
+   Returns { conversationId, requestSaved }. */
+async function saveContactRequest(contact) {
     const db = database();
-    let query = db.from("admin_conversation_list")
-        .select("*", { count: "exact" })
-        .order("last_message_at", { ascending: false, nullsFirst: false })
-        .range(options.offset, options.offset + options.limit - 1);
-    if (options.customerId) {
-        query = query.eq("customer_id", options.customerId);
-    }
-    // Dates (admin panel filter): year-month-day
-    if (/^\d{4}-\d{2}-\d{2}$/.test(String(options.from || ""))) {
-        query = query.gte("started_at", options.from + "T00:00:00");
-    }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(String(options.to || ""))) {
-        query = query.lte("started_at", options.to + "T23:59:59");
-    }
-    // Search: the visitor's name, phone, area or budget, OR any message text
-    if (options.search) {
-        const term = String(options.search).replace(/[%,()*\\:"']/g, " ").trim().slice(0, 80);
-        if (term) {
-            const inMessages = await db.from("chat_messages").select("conversation_id").ilike("content", "%" + term + "%").limit(300);
-            if (inMessages.error) {
-                throw failed("search the messages", inMessages.error);
-            }
-            const ids = [];
-            inMessages.data.forEach(function (row) {
-                if (ids.indexOf(row.conversation_id) === -1) {
-                    ids.push(row.conversation_id);
-                }
-            });
-            let filter = "customer_name.ilike.%" + term + "%,customer_phone.ilike.%" + term + "%,location.ilike.%" + term +
-                "%,budget.ilike.%" + term + "%,property_type.ilike.%" + term + "%";
-            if (ids.length > 0) {
-                filter += ",conversation_id.in.(" + ids.join(",") + ")";
-            }
-            query = query.or(filter);
+
+    // 1. The customer and the conversation (same as the name + phone questions)
+    const lead = await saveLead({
+        sessionId: contact.sessionId,
+        name: contact.name,
+        phone: contact.phone,
+        email: contact.email,
+        pageUrl: contact.pageUrl,
+        userAgent: contact.userAgent
+    });
+
+    // 2. A short note for the team
+    let message = "Enquiry sent from the chat.";
+    if (contact.requestType === "site_visit") {
+        message = "Site visit request sent from the chat.";
+        if (contact.visitDate) {
+            message += " Preferred date: " + contact.visitDate + ".";
         }
     }
-    const result = await query;
-    if (result.error) {
-        throw failed("list the conversations", result.error);
+    message += " Interested in: " + (contact.property || "not specified") + ".";
+    if (contact.lastQuestion) {
+        message += " Last question in the chat: \"" + contact.lastQuestion + "\"";
     }
-    return { total: result.count, conversations: result.data };
-}
 
-async function getConversation(conversationId) {
-    const db = database();
-    const conversation = await db.from("admin_conversation_list").select("*").eq("conversation_id", conversationId).maybeSingle();
-    if (conversation.error) {
-        throw failed("read the conversation", conversation.error);
+    // 3. The request itself (chat_contact_requests)
+    let requestSaved = true;
+    const inserted = await db.from("chat_contact_requests").insert([{
+        conversation_id: lead.conversationId,
+        session_id: contact.sessionId,
+        request_type: contact.requestType,
+        full_name: contact.name,
+        phone: contact.phone,
+        email: contact.email,
+        property_interest: contact.property,
+        visit_date: contact.visitDate || null,
+        message: message
+    }]);
+    if (inserted.error) {
+        requestSaved = false;
+        if (!setupMissing(inserted.error)) {
+            console.error("Chat storage: could not save the chat contact request:", inserted.error.message);
+        }
     }
-    if (!conversation.data) {
-        throw new AppError(404, "Conversation not found.", "not_found");
-    }
-    const messages = await db.from("chat_messages")
-        .select("seq, role, content, source, metadata, sent_at, created_at")
-        .eq("conversation_id", conversationId)
-        .order("seq", { ascending: true });
-    if (messages.error) {
-        throw failed("read the messages", messages.error);
-    }
-    return { conversation: conversation.data, messages: messages.data };
-}
 
-async function listCustomers(options) {
-    const db = database();
-    let query = db.from("customers")
-        .select("id, full_name, phone, email, created_at, last_seen_at", { count: "exact" })
-        .order("last_seen_at", { ascending: false })
-        .range(options.offset, options.offset + options.limit - 1);
-    if (options.search) {
-        const term = options.search.replace(/[%,()]/g, "");
-        query = query.or("full_name.ilike.%" + term + "%,phone_normalized.ilike.%" + term.replace(/[^0-9]/g, "") + "%");
+    // 4. Site visit: marked on the conversation, so the admin list can filter it
+    if (contact.requestType === "site_visit") {
+        await updateNewColumns(lead.conversationId, {
+            site_visit_requested: true,
+            site_visit_requested_at: new Date().toISOString()
+        });
     }
-    const result = await query;
-    if (result.error) {
-        throw failed("list the customers", result.error);
-    }
-    return { total: result.count, customers: result.data };
-}
 
-async function getCustomer(customerId) {
-    const db = database();
-    const customer = await db.from("customers").select("*").eq("id", customerId).maybeSingle();
-    if (customer.error) {
-        throw failed("read the customer", customer.error);
-    }
-    if (!customer.data) {
-        throw new AppError(404, "Customer not found.", "not_found");
-    }
-    const conversations = await listConversations({ customerId: customerId, offset: 0, limit: 100 });
-    return { customer: customer.data, conversations: conversations.conversations };
+    return { conversationId: lead.conversationId, requestSaved: requestSaved, message: message };
 }
 
 // Lets the automated test swap in a pretend database
@@ -271,10 +277,7 @@ function setDatabaseForTests(testDatabase) {
 module.exports = {
     saveLead: saveLead,
     saveMessages: saveMessages,
-    listConversations: listConversations,
-    getConversation: getConversation,
-    listCustomers: listCustomers,
-    getCustomer: getCustomer,
+    saveContactRequest: saveContactRequest,
     normalizePhone: normalizePhone,
     setDatabaseForTests: setDatabaseForTests
 };

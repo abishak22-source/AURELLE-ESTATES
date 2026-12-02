@@ -156,6 +156,27 @@ function propertyFromRow(row, index) {
         description: row.description,
         highlights: Array.isArray(row.amenities) ? row.amenities : [],
         specifications: Array.isArray(row.specifications) ? row.specifications : [],
+        // Floor plan drawings and unit-wise availability (admin panel > Properties)
+        floorPlans: Array.isArray(row.floor_plans) ? row.floor_plans : [],
+        units: Array.isArray(row.units) ? row.units : [],
+        // Full details page: address (for the map), balconies, land area, interior specifications
+        address: row.address || "",
+        balconies: row.balconies === undefined ? null : row.balconies,
+        landArea: row.land_area || "",
+        interiorSpecs: Array.isArray(row.interior_specs) ? row.interior_specs : [],
+        // Room by room, nearby places with distance, RERA, approvals, documents, price breakdown
+        roomDetails: Array.isArray(row.room_details) ? row.room_details : [],
+        nearbyPlaces: Array.isArray(row.nearby_places) ? row.nearby_places : [],
+        reraNumber: row.rera_number || "",
+        approvals: Array.isArray(row.approvals) ? row.approvals : [],
+        documents: Array.isArray(row.documents) ? row.documents : [],
+        priceDetails: Array.isArray(row.price_details) ? row.price_details : [],
+        // Complete experience: rooms (spaces), payment plans, map position, main photo label
+        spaces: Array.isArray(row.spaces) ? row.spaces : [],
+        paymentPlans: Array.isArray(row.payment_plans) ? row.payment_plans : [],
+        latitude: row.latitude === null || row.latitude === undefined ? null : Number(row.latitude),
+        longitude: row.longitude === null || row.longitude === undefined ? null : Number(row.longitude),
+        imageReference: row.image_reference === true,
         seo: { title: row.seo_title, description: row.seo_description, image: row.og_image, noindex: row.noindex }
     };
 }
@@ -217,13 +238,99 @@ function mergeSettings(settingRows) {
 }
 
 
+/* ---------- 3b. PROPERTY-WISE AND BLOG-WISE RECORDS ----------
+   From backend/supabase/property_blog_records.sql. Each record is linked to
+   ONE property or blog id, so each page only gets its own records.
+   When those tables do not exist yet, the older lists inside the property
+   row ("units", "documents") are used as before. */
+const UNIT_STATUS_LABELS = { available: "Available", reserved: "Reserved", booked: "Booked", sold: "Sold" };
+
+// Today as "YYYY-MM-DD" (documents past their expiry date are not shown)
+function todayText() {
+    return new Date().toISOString().slice(0, 10);
+}
+
+// A public, available, not expired document -> { title, kind, url }
+function isShownDocument(row) {
+    if (!row.is_public || row.status !== "available" || !row.file_url) {
+        return false;
+    }
+    if (row.expires_on && row.expires_on < todayText()) {
+        return false;
+    }
+    return true;
+}
+
+// Rows of a table grouped by one column: { "<id>": [rows] }
+function groupBy(list, column) {
+    const groups = {};
+    (list || []).forEach(function (row) {
+        const key = row[column];
+        if (!groups[key]) {
+            groups[key] = [];
+        }
+        groups[key].push(row);
+    });
+    return groups;
+}
+
+function attachPropertyRecords(homes, unitRows, documentRows) {
+    const unitsByHome = groupBy(unitRows, "property_id");
+    const documentsByHome = groupBy(documentRows, "property_id");
+    homes.forEach(function (home) {
+        if (unitRows) {
+            home.units = (unitsByHome[home.id] || []).map(function (unit) {
+                return {
+                    unit: unit.unit_number,
+                    floor: unit.floor,
+                    bhk: unit.bhk,
+                    area: unit.area,
+                    price: unit.price,
+                    status: UNIT_STATUS_LABELS[unit.status] || "Available"
+                };
+            });
+        }
+        if (documentRows) {
+            home.documents = (documentsByHome[home.id] || []).filter(isShownDocument).map(function (row) {
+                return { title: row.name, kind: row.category, url: row.file_url, uploadedAt: row.uploaded_at || "", updatedAt: row.updated_at || "" };
+            });
+        }
+    });
+}
+
+function attachBlogRecords(posts, mediaRows, documentRows, relatedRows, homes) {
+    const mediaByBlog = groupBy(mediaRows, "blog_id");
+    const documentsByBlog = groupBy(documentRows, "blog_id");
+    const relatedByBlog = groupBy(relatedRows, "blog_id");
+    const slugById = {};
+    homes.forEach(function (home) {
+        slugById[home.id] = home.slug;
+    });
+    posts.forEach(function (post) {
+        post.gallery = (mediaByBlog[post.id] || []).map(function (row) {
+            return { url: row.url, alt: row.alt_text, caption: row.caption };
+        });
+        post.documents = (documentsByBlog[post.id] || []).filter(isShownDocument).map(function (row) {
+            return { title: row.name, kind: row.category, url: row.file_url };
+        });
+        // Slugs of the related homes that are on the website (published)
+        post.relatedProperties = (relatedByBlog[post.id] || []).sort(function (a, b) {
+            return a.sort_order - b.sort_order;
+        }).map(function (row) {
+            return slugById[row.property_id];
+        }).filter(Boolean);
+    });
+}
+
+
 /* ---------- 4. REFRESH ---------- */
 let refreshing = null;
 let refreshAgain = false;
 
 async function loadEverything() {
     const [propertyRows, propertyCount, blogRows, blogCount, faqRows, faqCount, settingRows,
-        testimonialRows, categoryRows, blogCategoryRows] = await Promise.all([
+        testimonialRows, categoryRows, blogCategoryRows,
+        unitRows, propertyDocumentRows, blogMediaRows, blogDocumentRows, blogPropertyRows] = await Promise.all([
         rows("properties", function (q) { return q.select("*").eq("is_published", true).order("sort_order").order("created_at"); }),
         countRows("properties"),
         rows("blogs", function (q) { return q.select("*").eq("is_published", true).order("sort_order").order("published_on", { ascending: false }); }),
@@ -233,12 +340,20 @@ async function loadEverything() {
         rows("site_settings", function (q) { return q.select("key, value"); }),
         rows("testimonials", function (q) { return q.select("*").eq("is_published", true).order("sort_order").order("created_at", { ascending: false }); }),
         rows("property_categories", function (q) { return q.select("slug, name, description").order("sort_order").order("name"); }),
-        rows("blog_categories", function (q) { return q.select("name").order("sort_order").order("name"); })
+        rows("blog_categories", function (q) { return q.select("name").order("sort_order").order("name"); }),
+        // Property-wise and blog-wise records (null when the tables do not exist yet)
+        rows("property_units", function (q) { return q.select("property_id, unit_number, floor, bhk, area, price, status").order("unit_number"); }),
+        rows("property_documents", function (q) { return q.select("property_id, name, category, file_url, status, expires_on, is_public, uploaded_at, updated_at").eq("is_public", true).order("created_at"); }),
+        rows("blog_media", function (q) { return q.select("blog_id, url, alt_text, caption, sort_order").order("sort_order").order("created_at"); }),
+        rows("blog_documents", function (q) { return q.select("blog_id, name, category, file_url, status, expires_on, is_public").eq("is_public", true).order("created_at"); }),
+        rows("blog_properties", function (q) { return q.select("blog_id, property_id, sort_order"); })
     ]);
 
     // Homes: the table is used once it has at least one row (published or draft)
     if (propertyRows && propertyCount > 0) {
-        replaceList(fileProperties, propertyRows.map(propertyFromRow));
+        const homes = propertyRows.map(propertyFromRow);
+        attachPropertyRecords(homes, unitRows, propertyDocumentRows);
+        replaceList(fileProperties, homes);
         state.sources.properties = "database";
     } else {
         replaceList(fileProperties, structuredClone(DEFAULTS.properties));
@@ -246,7 +361,9 @@ async function loadEverything() {
     }
 
     if (blogRows && blogCount > 0) {
-        replaceList(fileBlogs, blogRows.map(blogFromRow));
+        const posts = blogRows.map(blogFromRow);
+        attachBlogRecords(posts, blogMediaRows, blogDocumentRows, blogPropertyRows, propertyRows || []);
+        replaceList(fileBlogs, posts);
         state.sources.blogs = "database";
     } else {
         replaceList(fileBlogs, structuredClone(DEFAULTS.blogs));

@@ -10,6 +10,9 @@
    Safety: only real JPEG / PNG / WebP / GIF / AVIF files are accepted
    (checked by their first bytes, not just the name), max 8 MB.
    SVG uploads are refused because they can contain scripts.
+   PDF documents (brochures, floor plan files) are accepted separately by
+   uploadDocument(), max 20 MB; they are listed only when ?kind=document,
+   so the image pickers never show them.
    ===================================================================== */
 const fs = require("fs");
 const path = require("path");
@@ -70,6 +73,55 @@ function storageFailed(action, error) {
     }
     console.error("Media: could not " + action + ":", message);
     return new AppError(500, "Could not " + action + ". Please try again.", "storage_error");
+}
+
+/* ---------- PDF DOCUMENTS ----------
+   A real PDF starts with "%PDF-". Saved like an image (bucket + media row),
+   with mime_type application/pdf. */
+function checkDocument(buffer) {
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+        throw new AppError(400, "No file was received.", "no_file");
+    }
+    if (buffer.length > config.storage.maxDocumentBytes) {
+        throw new AppError(413, "The PDF is too big. Please use a file under 20 MB.", "too_big");
+    }
+    if (buffer.slice(0, 5).toString("ascii") !== "%PDF-") {
+        throw new AppError(400, "Only PDF files can be uploaded here.", "bad_file_type");
+    }
+}
+
+/* options: { folder, fileName } */
+async function uploadDocument(admin, buffer, options) {
+    checkDocument(buffer);
+    const folder = validate.oneOf(options.folder || "properties", "Folder", FOLDERS, "properties");
+    const originalName = validate.text(options.fileName, "File name", 160, false).replace(/[^A-Za-z0-9._ -]/g, "") || "document.pdf";
+    const storagePath = folder + "/documents/" + new Date().getFullYear() + "/" + crypto.randomUUID() + ".pdf";
+
+    const stored = await bucket().upload(storagePath, buffer, { contentType: "application/pdf", upsert: false, cacheControl: "300" });
+    if (stored.error) {
+        if (/mime|not allowed|not supported/i.test(String(stored.error.message || ""))) {
+            throw new AppError(503, "PDF uploads need a database update first: run backend/supabase/property_complete_details.sql in Supabase.", "pdf_not_allowed");
+        }
+        throw storageFailed("upload the PDF", stored.error);
+    }
+    const url = bucket().getPublicUrl(storagePath).data.publicUrl;
+
+    const result = await db().from("media").insert([{
+        storage_path: storagePath,
+        url: url,
+        folder: folder,
+        file_name: originalName,
+        mime_type: "application/pdf",
+        size_bytes: buffer.length,
+        alt_text: "",
+        uploaded_by: admin.user_id
+    }]).select("*").single();
+    if (result.error) {
+        await bucket().remove([storagePath]);   // do not leave a file without its row
+        throw failed("save the document details", result.error);
+    }
+    await afterChange(admin, "upload", "media", result.data.id, "Uploaded PDF \"" + originalName + "\" to " + folder);
+    return result.data;
 }
 
 /* options: { folder, fileName, alt } */
@@ -155,13 +207,13 @@ async function usage(url) {
     const database = db();
     const used = [];
     const [homes, blogs, reviews, settings] = await Promise.all([
-        database.from("properties").select("name, image, og_image, gallery"),
+        database.from("properties").select("*"),
         database.from("blogs").select("title, image, og_image"),
         database.from("testimonials").select("name, photo"),
         database.from("site_settings").select("key, value")
     ]);
     (homes.data || []).forEach(function (row) {
-        if (JSON.stringify([row.image, row.og_image, row.gallery]).indexOf(url) !== -1) {
+        if (JSON.stringify([row.image, row.og_image, row.gallery, row.floor_plans, row.documents]).indexOf(url) !== -1) {
             used.push({ type: "Property", name: row.name });
         }
     });
@@ -205,10 +257,15 @@ async function remove(admin, id, force) {
     await afterChange(admin, "delete", "media", id, "Deleted image \"" + existing.file_name + "\"");
 }
 
-/* ?folder=&search=&page= */
+/* ?folder=&search=&page=&kind=document (PDFs; otherwise images only) */
 async function list(query) {
     const page = validate.paging(query, 24);
     let request = db().from("media").select("*", { count: "exact" });
+    if (query.kind === "document") {
+        request = request.eq("mime_type", "application/pdf");
+    } else {
+        request = request.like("mime_type", "image/%");
+    }
     if (query.folder && FOLDERS.indexOf(query.folder) !== -1) {
         request = request.eq("folder", query.folder);
     }
@@ -233,6 +290,34 @@ function siteImages() {
     } catch (error) {
         names = [];
     }
+    // Photos collected for each home: IMAGES/properties/<slug>/<file>
+    let homeFolders = [];
+    try {
+        homeFolders = fs.readdirSync(path.join(IMAGES_FOLDER, "properties"), { withFileTypes: true }).filter(function (entry) {
+            return entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name);
+        });
+    } catch (error) {
+        homeFolders = [];
+    }
+    // Each home folder: its photos, and the photos in its room folders (exterior/, kitchen/...)
+    homeFolders.forEach(function (folder) {
+        const homePath = path.join(IMAGES_FOLDER, "properties", folder.name);
+        try {
+            fs.readdirSync(homePath, { withFileTypes: true }).forEach(function (entry) {
+                if (entry.isFile() && /^[A-Za-z0-9._-]+\.(webp|jpe?g|png|avif)$/i.test(entry.name)) {
+                    names.push("properties/" + folder.name + "/" + entry.name);
+                } else if (entry.isDirectory() && /^[a-z0-9-]+$/.test(entry.name)) {
+                    fs.readdirSync(path.join(homePath, entry.name)).forEach(function (file) {
+                        if (/^[A-Za-z0-9._-]+\.(webp|jpe?g|png|avif)$/i.test(file)) {
+                            names.push("properties/" + folder.name + "/" + entry.name + "/" + file);
+                        }
+                    });
+                }
+            });
+        } catch (error) {
+            // an unreadable folder is skipped
+        }
+    });
     return names.sort().map(function (name) {
         return { name: name, url: "/IMAGES/" + name };
     });
@@ -241,6 +326,7 @@ function siteImages() {
 module.exports = {
     FOLDERS: FOLDERS,
     upload: upload,
+    uploadDocument: uploadDocument,
     replace: replace,
     get: get,
     update: update,
